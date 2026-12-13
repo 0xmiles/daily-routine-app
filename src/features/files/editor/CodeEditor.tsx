@@ -2,7 +2,7 @@
 
 import { EditorState } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
-import { useEffect, useEffectEvent, useRef } from "react";
+import { useEffect, useEffectEvent, useRef, type RefObject } from "react";
 import { cx } from "@/ui/primitives";
 import { baseName } from "../paths";
 import syntax from "../syntax.module.css";
@@ -19,11 +19,25 @@ export interface CodeEditorProps {
   onCursorUsed(): void;
 }
 
+interface MountedEditor {
+  view: EditorView;
+  setup: CodeEditorSetup;
+}
+
 /** Mount with `key={path}`: one editor per file keeps undo history per tab. */
 export function CodeEditor({ path, text, onChange, cursorLine, onCursorUsed }: CodeEditorProps) {
   const hostRef = useRef<HTMLDivElement>(null);
-  const viewRef = useRef<EditorView | null>(null);
-  const setupRef = useRef<CodeEditorSetup | null>(null);
+  // Effects run in call order, so the view exists before the hooks below touch it.
+  const editorRef = useEditorView(hostRef, text, onChange);
+  useEditorLanguage(editorRef, path);
+  useEffect(() => replaceDocumentIfChangedOnDisk(editorRef.current?.view ?? null, text), [editorRef, text]);
+  useCursorJump(editorRef, cursorLine, onCursorUsed);
+  return <div ref={hostRef} className={cx(styles.editor, syntax.syntax)} />;
+}
+
+/** Created once with the first text; later text arrives through replaceDocumentIfChangedOnDisk. */
+function useEditorView(hostRef: RefObject<HTMLDivElement | null>, text: string, onChange: (text: string) => void) {
+  const editorRef = useRef<MountedEditor | null>(null);
   const initialText = useRef(text);
   const reportChange = useEffectEvent((next: string) => onChange(next));
 
@@ -33,37 +47,37 @@ export function CodeEditor({ path, text, onChange, cursorLine, onCursorUsed }: C
       parent: hostRef.current!,
       state: EditorState.create({ doc: initialText.current, extensions: setup.extensions }),
     });
-    viewRef.current = view;
-    setupRef.current = setup;
+    editorRef.current = { view, setup };
     return () => {
       view.destroy();
-      viewRef.current = null;
+      editorRef.current = null;
     };
-  }, []);
+  }, [hostRef]);
+  return editorRef;
+}
 
+function useEditorLanguage(editorRef: RefObject<MountedEditor | null>, path: string) {
   useEffect(() => {
     let cancelled = false;
     loadLanguage(languageForFile(baseName(path))).then((support) => {
-      const view = viewRef.current;
-      if (cancelled || !support || !view || !setupRef.current) return;
-      view.dispatch({ effects: setupRef.current.language.reconfigure(support) });
+      const editor = editorRef.current;
+      if (cancelled || !support || !editor) return;
+      editor.view.dispatch({ effects: editor.setup.language.reconfigure(support) });
     });
     return () => {
       cancelled = true;
     };
-  }, [path]);
+  }, [editorRef, path]);
+}
 
-  useEffect(() => replaceDocumentIfChangedOnDisk(viewRef.current, text), [text]);
-
+function useCursorJump(editorRef: RefObject<MountedEditor | null>, cursorLine: number | null, onCursorUsed: () => void) {
   const markCursorUsed = useEffectEvent(() => onCursorUsed());
   useEffect(() => {
-    const view = viewRef.current;
+    const view = editorRef.current?.view;
     if (!view || cursorLine === null) return;
     moveCursorToLine(view, cursorLine);
     markCursorUsed();
-  }, [cursorLine]);
-
-  return <div ref={hostRef} className={cx(styles.editor, syntax.syntax)} />;
+  }, [editorRef, cursorLine]);
 }
 
 /** Typing already updated the document; only a reload from disk makes them differ. */

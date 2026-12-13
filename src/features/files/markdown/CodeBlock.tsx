@@ -11,9 +11,23 @@ const COPIED_MS = 1500;
 
 /** A fenced code block: highlighted once its language has loaded, plain until then. */
 export function CodeBlock({ language, code }: { language: string; code: string }) {
-  const [lines, setLines] = useState<HighlightedSpan[][] | null>(null);
-  const [copied, setCopied] = useState(false);
+  const lines = useHighlightedLines(language, code);
+  const { copied, copy } = useCopyFeedback(code);
+  return (
+    <div className={styles.codeBlock}>
+      {language && <span className={styles.codeLanguage}>{language}</span>}
+      <button type="button" className={styles.copyButton} onClick={copy}>
+        {copied ? "복사됨" : "복사"}
+      </button>
+      <pre className={cx(styles.pre, syntax.syntax)}>
+        <code>{lines ? <Highlighted lines={lines} /> : code}</code>
+      </pre>
+    </div>
+  );
+}
 
+function useHighlightedLines(language: string, code: string): HighlightedSpan[][] | null {
+  const [lines, setLines] = useState<HighlightedSpan[][] | null>(null);
   useEffect(() => {
     let cancelled = false;
     loadLanguage(languageForFence(language)).then((support) => {
@@ -23,7 +37,11 @@ export function CodeBlock({ language, code }: { language: string; code: string }
       cancelled = true;
     };
   }, [language, code]);
+  return lines;
+}
 
+function useCopyFeedback(code: string) {
+  const [copied, setCopied] = useState(false);
   useEffect(() => {
     if (!copied) return;
     const timer = window.setTimeout(() => setCopied(false), COPIED_MS);
@@ -36,18 +54,7 @@ export function CodeBlock({ language, code }: { language: string; code: string }
       () => {},
     );
   };
-
-  return (
-    <div className={styles.codeBlock}>
-      {language && <span className={styles.codeLanguage}>{language}</span>}
-      <button type="button" className={styles.copyButton} onClick={copy}>
-        {copied ? "복사됨" : "복사"}
-      </button>
-      <pre className={cx(styles.pre, syntax.syntax)}>
-        <code>{lines ? <Highlighted lines={lines} /> : code}</code>
-      </pre>
-    </div>
-  );
+  return { copied, copy };
 }
 
 function Highlighted({ lines }: { lines: HighlightedSpan[][] }) {

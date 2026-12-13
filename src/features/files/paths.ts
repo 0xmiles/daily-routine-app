@@ -28,23 +28,29 @@ const URL_SCHEME = /^[a-z][a-z0-9+.-]*:/i;
  * document can never reach past the folder the person picked.
  */
 export function resolveRelativePath(fromPath: string, href: string): string | null {
+  const target = linkTarget(href);
+  if (target === null) return null;
+  const base = target.startsWith("/") ? [] : parentPath(fromPath).split("/").filter(Boolean);
+  const segments = applySegments(base, target.split("/"));
+  return segments && segments.length > 0 ? segments.join("/") : null;
+}
+
+/** The decoded path part of a link, or null when the link is a URL, an anchor, or badly encoded. */
+function linkTarget(href: string): string | null {
   if (URL_SCHEME.test(href) || href.startsWith("//")) return null;
   const target = href.replace(/[?#].*$/, "");
-  if (!target) return null;
-  const decoded = decodeSafely(target);
-  if (decoded === null) return null;
+  return target ? decodeSafely(target) : null;
+}
 
-  const segments = decoded.startsWith("/") ? [] : parentPath(fromPath).split("/").filter(Boolean);
-  for (const segment of decoded.split("/")) {
-    if (segment === "" || segment === ".") continue;
-    if (segment !== "..") {
-      segments.push(segment);
-      continue;
-    }
-    if (segments.length === 0) return null;
-    segments.pop();
+/** Null once ".." climbs above the folder root. */
+function applySegments(base: string[], steps: string[]): string[] | null {
+  const segments = [...base];
+  for (const step of steps) {
+    if (step === "" || step === ".") continue;
+    if (step !== "..") segments.push(step);
+    else if (segments.pop() === undefined) return null;
   }
-  return segments.length > 0 ? segments.join("/") : null;
+  return segments;
 }
 
 function decodeSafely(text: string): string | null {

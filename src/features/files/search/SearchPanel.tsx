@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState, type RefObject } from "react";
 import { cx } from "@/ui/primitives";
 import { baseName, parentPath } from "../paths";
 import type { LineMatch } from "./matcher";
@@ -41,31 +41,7 @@ export function SearchPanel({ request, onRequestChange, state, onCancel, onOpenM
 
   return (
     <div className={styles.panel}>
-      <div className={styles.queryRow}>
-        <input
-          ref={inputRef}
-          className={styles.input}
-          type="search"
-          value={request.query}
-          placeholder="폴더에서 찾기"
-          aria-label="폴더에서 찾기"
-          spellCheck={false}
-          onChange={(event) => change({ query: event.target.value })}
-        />
-        {TOGGLES.map((toggle) => (
-          <button
-            key={toggle.key}
-            type="button"
-            className={cx(styles.toggle, request[toggle.key] && styles.toggleOn)}
-            aria-pressed={request[toggle.key]}
-            aria-label={toggle.name}
-            title={toggle.name}
-            onClick={() => change({ [toggle.key]: !request[toggle.key] })}
-          >
-            {toggle.label}
-          </button>
-        ))}
-      </div>
+      <QueryRow request={request} onChange={change} inputRef={inputRef} />
       <button type="button" className={styles.filtersButton} aria-expanded={filtersOpen} onClick={() => setFiltersOpen(!filtersOpen)}>
         {filtersOpen ? "▾" : "▸"} 파일 필터
       </button>
@@ -74,6 +50,42 @@ export function SearchPanel({ request, onRequestChange, state, onCancel, onOpenM
       {state.status === "done" && state.outcome.kind === "done" && (
         <ResultList files={state.outcome.files} onOpenMatch={onOpenMatch} />
       )}
+    </div>
+  );
+}
+
+interface QueryRowProps {
+  request: SearchRequest;
+  onChange(patch: Partial<SearchRequest>): void;
+  inputRef: RefObject<HTMLInputElement | null>;
+}
+
+function QueryRow({ request, onChange, inputRef }: QueryRowProps) {
+  return (
+    <div className={styles.queryRow}>
+      <input
+        ref={inputRef}
+        className={styles.input}
+        type="search"
+        value={request.query}
+        placeholder="폴더에서 찾기"
+        aria-label="폴더에서 찾기"
+        spellCheck={false}
+        onChange={(event) => onChange({ query: event.target.value })}
+      />
+      {TOGGLES.map((toggle) => (
+        <button
+          key={toggle.key}
+          type="button"
+          className={cx(styles.toggle, request[toggle.key] && styles.toggleOn)}
+          aria-pressed={request[toggle.key]}
+          aria-label={toggle.name}
+          title={toggle.name}
+          onClick={() => onChange({ [toggle.key]: !request[toggle.key] })}
+        >
+          {toggle.label}
+        </button>
+      ))}
     </div>
   );
 }

@@ -39,25 +39,37 @@ export async function runSearch(root: DirectoryHandle, request: SearchRequest, c
   if (pattern.kind === "empty") return { kind: "done", files: [], matchCount: 0, filesScanned: 0, truncated: false };
 
   const filter = createPathFilter({ gitignore: await readGitignore(root), include: request.include, exclude: request.exclude });
-  const files: FileMatches[] = [];
-  let matchCount = 0;
-  let filesScanned = 0;
+  const found: FoundSoFar = { files: [], matchCount: 0, filesScanned: 0 };
 
-  for await (const { path, handle } of walkFiles(root, "", filter)) {
+  for await (const file of walkFiles(root, "", filter)) {
     if (context.signal.aborted) return { kind: "cancelled" };
-    filesScanned += 1;
-    if (filesScanned % PROGRESS_EVERY_FILES === 0) context.onProgress(filesScanned);
-
-    const text = await searchableText(path, handle, context.cache);
-    if (text === null) continue;
-    const matches = findLineMatches(text, pattern.regex, MATCH_LIMIT - matchCount);
-    if (matches.length === 0) continue;
-    files.push({ path, matches });
-    matchCount += matches.length;
-    if (matchCount >= MATCH_LIMIT) return { kind: "done", files, matchCount, filesScanned, truncated: true };
+    await scanFile(file, pattern.regex, found, context);
+    if (found.matchCount >= MATCH_LIMIT) return { kind: "done", ...found, truncated: true };
   }
   if (context.signal.aborted) return { kind: "cancelled" };
-  return { kind: "done", files, matchCount, filesScanned, truncated: false };
+  return { kind: "done", ...found, truncated: false };
+}
+
+interface WalkedFile {
+  path: string;
+  handle: FileHandle;
+}
+
+interface FoundSoFar {
+  files: FileMatches[];
+  matchCount: number;
+  filesScanned: number;
+}
+
+/** Adds one file's matches to `found`, never past MATCH_LIMIT. */
+async function scanFile(file: WalkedFile, regex: RegExp, found: FoundSoFar, context: SearchContext) {
+  found.filesScanned += 1;
+  if (found.filesScanned % PROGRESS_EVERY_FILES === 0) context.onProgress(found.filesScanned);
+  const text = await searchableText(file.path, file.handle, context.cache);
+  const matches = text === null ? [] : findLineMatches(text, regex, MATCH_LIMIT - found.matchCount);
+  if (matches.length === 0) return;
+  found.files.push({ path: file.path, matches });
+  found.matchCount += matches.length;
 }
 
 /** Files in tree order, minus what the filter leaves out. */
@@ -65,21 +77,20 @@ async function* walkFiles(
   directory: DirectoryHandle,
   path: string,
   filter: PathFilter,
-): AsyncGenerator<{ path: string; handle: FileHandle }> {
+): AsyncGenerator<WalkedFile> {
+  for (const child of await visibleChildren(directory)) {
+    const childPath = joinPath(path, child.name);
+    if (child.kind === "directory" && !filter.skipsDirectory(childPath)) yield* walkFiles(child, childPath, filter);
+    else if (child.kind === "file" && filter.includesFile(childPath)) yield { path: childPath, handle: child };
+  }
+}
+
+async function visibleChildren(directory: DirectoryHandle): Promise<Array<FileHandle | DirectoryHandle>> {
   const children: Array<FileHandle | DirectoryHandle> = [];
   for await (const child of directory.values()) {
     if (!HIDDEN_NAMES.has(child.name)) children.push(child);
   }
-  children.sort(treeOrder);
-
-  for (const child of children) {
-    const childPath = joinPath(path, child.name);
-    if (child.kind === "directory") {
-      if (!filter.skipsDirectory(childPath)) yield* walkFiles(child, childPath, filter);
-    } else if (filter.includesFile(childPath)) {
-      yield { path: childPath, handle: child };
-    }
-  }
+  return children.sort(treeOrder);
 }
 
 async function searchableText(path: string, handle: FileHandle, cache: TextCache): Promise<string | null> {

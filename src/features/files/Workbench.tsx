@@ -8,7 +8,7 @@ import { FileTree } from "./FileTree";
 import type { RecentFolder } from "./fs/recentFolders";
 import type { SearchRequest } from "./search/runSearch";
 import { SearchPanel } from "./search/SearchPanel";
-import { EMPTY_SEARCH, useFolderSearch } from "./search/useFolderSearch";
+import { EMPTY_SEARCH, useFolderSearch, type FolderSearch } from "./search/useFolderSearch";
 import { ConflictSheet, UnsavedChangesSheet } from "./sheets";
 import { TabBar } from "./TabBar";
 import { isDirty, type OpenTab } from "./tabs";
@@ -25,92 +25,157 @@ type SidePanel = "tree" | "search";
 export function Workbench({ folder, onCloseFolder }: WorkbenchProps) {
   const root = folder.folder;
   const files = useOpenFiles(root, folder.id);
-  const [panel, setPanel] = useState<SidePanel>("tree");
-  const [treeRefreshKey, setTreeRefreshKey] = useState(0);
-  const [searchFocusKey, setSearchFocusKey] = useState(0);
-  const [searchRequest, setSearchRequest] = useState<SearchRequest>(EMPTY_SEARCH);
-  const search = useFolderSearch(root, searchRequest);
-  const [closingPath, setClosingPath] = useState<string | null>(null);
-
-  const requestClose = (path: string) => {
-    const tab = files.state.tabs.find((item) => item.path === path);
-    if (tab && isDirty(tab)) setClosingPath(path);
-    else files.close(path);
-  };
-  const showSearch = () => {
-    setPanel("search");
-    setSearchFocusKey((key) => key + 1);
-  };
-
-  useWorkbenchShortcuts(files, requestClose, showSearch);
+  const closing = useCloseRequest(files);
+  const search = useSearchRequest(root);
+  const side = useSidePanel();
+  useWorkbenchShortcuts(files, closing.request, side.showSearch);
 
   return (
     <div className={styles.workbench}>
-      <aside className={styles.side} aria-label="탐색기">
-        <div className={styles.sideHead}>
-          <span className={styles.folderName} title={folder.name}>
-            {folder.name}
-          </span>
-          <SideTabs panel={panel} onTree={() => setPanel("tree")} onSearch={showSearch} />
-        </div>
-        <div className={styles.sideBody}>
-          {panel === "tree" ? (
-            <FileTree root={root} activePath={files.state.activePath} onOpenFile={files.openFile} refreshKey={treeRefreshKey} />
-          ) : (
-            <SearchPanel
-              request={searchRequest}
-              onRequestChange={setSearchRequest}
-              state={search.state}
-              onCancel={search.cancel}
-              onOpenMatch={(path, line) => files.openFile(path, line)}
-              focusKey={searchFocusKey}
-            />
-          )}
-        </div>
-        <div className={styles.sideFoot}>
-          {panel === "tree" && (
-            <button type="button" className={styles.linkButton} onClick={() => setTreeRefreshKey((key) => key + 1)}>
-              새로 고침
-            </button>
-          )}
-          <button type="button" className={styles.linkButton} onClick={onCloseFolder}>
-            다른 폴더 열기
-          </button>
-        </div>
-      </aside>
-
+      <ExplorerSide folder={folder} files={files} side={side} search={search} onCloseFolder={onCloseFolder} />
       <section className={styles.main} aria-label="편집기">
-        <TabBar tabs={files.state.tabs} activePath={files.state.activePath} onActivate={files.activate} onClose={requestClose} />
+        <TabBar tabs={files.state.tabs} activePath={files.state.activePath} onActivate={files.activate} onClose={closing.request} />
         {files.active ? <ActiveFile files={files} tab={files.active} root={root} /> : <EmptyState />}
         <p className={cx(styles.notice, files.notice && styles.noticeOn)} role="status" aria-live="polite">
           {files.notice}
         </p>
       </section>
+      <WorkbenchSheets files={files} closing={closing} />
+    </div>
+  );
+}
 
-      <UnsavedChangesSheet
-        path={closingPath}
-        onCancel={() => setClosingPath(null)}
-        onDiscard={() => {
-          if (closingPath) files.close(closingPath);
-          setClosingPath(null);
-        }}
-        onSave={async () => {
-          const path = closingPath;
-          setClosingPath(null);
-          if (path && (await files.save(path))) files.close(path);
-        }}
-      />
+interface SidePanelState {
+  panel: SidePanel;
+  showTree(): void;
+  /** Also focuses the search box, even when the search panel is already showing. */
+  showSearch(): void;
+  searchFocusKey: number;
+}
+
+function useSidePanel(): SidePanelState {
+  const [panel, setPanel] = useState<SidePanel>("tree");
+  const [searchFocusKey, setSearchFocusKey] = useState(0);
+  return {
+    panel,
+    showTree: () => setPanel("tree"),
+    showSearch() {
+      setPanel("search");
+      setSearchFocusKey((key) => key + 1);
+    },
+    searchFocusKey,
+  };
+}
+
+interface CloseRequest {
+  path: string | null;
+  request(path: string): void;
+  cancel(): void;
+  discard(): void;
+  saveAndClose(): Promise<void>;
+}
+
+/** Closing a tab with unsaved edits asks first; a clean tab closes at once. */
+function useCloseRequest(files: OpenFiles): CloseRequest {
+  const [path, setPath] = useState<string | null>(null);
+  return {
+    path,
+    request(target) {
+      const tab = files.state.tabs.find((item) => item.path === target);
+      if (tab && isDirty(tab)) setPath(target);
+      else files.close(target);
+    },
+    cancel: () => setPath(null),
+    discard() {
+      if (path) files.close(path);
+      setPath(null);
+    },
+    async saveAndClose() {
+      setPath(null);
+      if (path && (await files.save(path))) files.close(path);
+    },
+  };
+}
+
+interface ExplorerSideProps {
+  folder: RecentFolder;
+  files: OpenFiles;
+  side: SidePanelState;
+  search: FolderSearchState;
+  onCloseFolder(): void;
+}
+
+function ExplorerSide({ folder, files, side, search, onCloseFolder }: ExplorerSideProps) {
+  const [treeRefreshKey, setTreeRefreshKey] = useState(0);
+  return (
+    <aside className={styles.side} aria-label="탐색기">
+      <div className={styles.sideHead}>
+        <span className={styles.folderName} title={folder.name}>
+          {folder.name}
+        </span>
+        <SideTabs panel={side.panel} onTree={side.showTree} onSearch={side.showSearch} />
+      </div>
+      <div className={styles.sideBody}>
+        {side.panel === "tree" ? (
+          <FileTree root={folder.folder} activePath={files.state.activePath} onOpenFile={files.openFile} refreshKey={treeRefreshKey} />
+        ) : (
+          <SearchPanel
+            request={search.request}
+            onRequestChange={search.setRequest}
+            state={search.state}
+            onCancel={search.cancel}
+            onOpenMatch={files.openFile}
+            focusKey={side.searchFocusKey}
+          />
+        )}
+      </div>
+      <SideFoot onRefresh={side.panel === "tree" ? () => setTreeRefreshKey((key) => key + 1) : null} onCloseFolder={onCloseFolder} />
+    </aside>
+  );
+}
+
+function SideFoot({ onRefresh, onCloseFolder }: { onRefresh: (() => void) | null; onCloseFolder(): void }) {
+  return (
+    <div className={styles.sideFoot}>
+      {onRefresh && (
+        <button type="button" className={styles.linkButton} onClick={onRefresh}>
+          새로 고침
+        </button>
+      )}
+      <button type="button" className={styles.linkButton} onClick={onCloseFolder}>
+        다른 폴더 열기
+      </button>
+    </div>
+  );
+}
+
+interface FolderSearchState extends FolderSearch {
+  request: SearchRequest;
+  setRequest(request: SearchRequest): void;
+}
+
+/** Kept by the workbench, not the panel, so the query and results survive a switch to the file tree. */
+function useSearchRequest(root: RecentFolder["folder"]): FolderSearchState {
+  const [request, setRequest] = useState<SearchRequest>(EMPTY_SEARCH);
+  return { ...useFolderSearch(root, request), request, setRequest };
+}
+
+function WorkbenchSheets({ files, closing }: { files: OpenFiles; closing: CloseRequest }) {
+  const overwrite = () => {
+    const path = files.conflictPath;
+    files.dismissConflict();
+    if (path) void files.save(path, true);
+  };
+  return (
+    <>
+      <UnsavedChangesSheet path={closing.path} onCancel={closing.cancel} onDiscard={closing.discard} onSave={closing.saveAndClose} />
       <ConflictSheet
         path={files.conflictPath}
         onCancel={files.dismissConflict}
         onUseDisk={() => files.conflictPath && files.takeDiskVersion(files.conflictPath)}
-        onOverwrite={() => {
-          const path = files.conflictPath;
-          files.dismissConflict();
-          if (path) void files.save(path, true);
-        }}
+        onOverwrite={overwrite}
       />
-    </div>
+    </>
   );
 }
 
@@ -196,17 +261,23 @@ function shortcutFor(event: KeyboardEvent): ShortcutAction | null {
   return match?.action ?? null;
 }
 
+function isDialogOpen(): boolean {
+  return document.querySelector('[role="dialog"][aria-modal="true"]') !== null;
+}
+
 function useWorkbenchShortcuts(files: OpenFiles, requestClose: (path: string) => void, showSearch: () => void) {
+  const fileActions: Record<Exclude<ShortcutAction, "showSearch">, (path: string) => void> = {
+    save: (path) => void files.save(path),
+    closeTab: requestClose,
+    toggleMode: (path) => fileKindOf(path) === "markdown" && files.toggleMode(path),
+  };
   const onKeyDown = useEffectEvent((event: KeyboardEvent) => {
     const action = shortcutFor(event);
-    if (!action || event.isComposing) return;
-    if (document.querySelector('[role="dialog"][aria-modal="true"]')) return;
+    if (!action || event.isComposing || isDialogOpen()) return;
     event.preventDefault();
     const path = files.active?.path;
     if (action === "showSearch") showSearch();
-    else if (path && action === "save") void files.save(path);
-    else if (path && action === "closeTab") requestClose(path);
-    else if (path && action === "toggleMode" && fileKindOf(path) === "markdown") files.toggleMode(path);
+    else if (path) fileActions[action](path);
   });
 
   useEffect(() => {

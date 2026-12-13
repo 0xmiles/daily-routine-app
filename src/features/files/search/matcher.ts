@@ -40,11 +40,16 @@ export function findLineMatches(text: string, regex: RegExp, limit: number): Lin
   const matches: LineMatch[] = [];
   const lines = text.split(/\r?\n/);
   for (let index = 0; index < lines.length && matches.length < limit; index++) {
-    for (const match of lines[index].matchAll(regex)) {
-      if (match[0].length === 0) continue;
-      matches.push(lineMatch(lines[index], index + 1, match.index, match[0].length));
-      if (matches.length >= limit) break;
-    }
+    matches.push(...matchesInLine(lines[index], index + 1, regex, limit - matches.length));
+  }
+  return matches;
+}
+
+function matchesInLine(line: string, lineNumber: number, regex: RegExp, limit: number): LineMatch[] {
+  const matches: LineMatch[] = [];
+  for (const match of line.matchAll(regex)) {
+    if (match[0].length > 0) matches.push(lineMatch(line, lineNumber, match.index, match[0].length));
+    if (matches.length >= limit) break;
   }
   return matches;
 }

@@ -27,6 +27,36 @@ function UnsupportedBrowser() {
 }
 
 function FolderPicker({ onOpen }: { onOpen(folder: RecentFolder): void }) {
+  const { recent, message, openNew, reopen } = useFolderOpening(onOpen);
+  const [last, ...older] = recent;
+  return (
+    <div className={styles.center}>
+      <h1 className={styles.title}>로컬 폴더 열기</h1>
+      <p className={styles.text}>맥에 있는 폴더를 열어 코드와 마크다운을 보고 고칩니다. 파일은 이 브라우저 밖으로 나가지 않습니다.</p>
+      <div className={styles.actions}>
+        {last && <Button onClick={() => reopen(last)}>‘{last.name}’ 다시 열기</Button>}
+        <Button variant={last ? "outline" : "ink"} onClick={openNew}>
+          폴더 열기
+        </Button>
+      </div>
+      {message && (
+        <p className={styles.message} role="alert">
+          {message}
+        </p>
+      )}
+      {older.length > 0 && <RecentList folders={older} onOpen={reopen} />}
+    </div>
+  );
+}
+
+interface FolderOpening {
+  recent: RecentFolder[];
+  message: string | null;
+  openNew(): Promise<void>;
+  reopen(folder: RecentFolder): Promise<void>;
+}
+
+function useFolderOpening(onOpen: (folder: RecentFolder) => void): FolderOpening {
   const [recent, setRecent] = useState<RecentFolder[]>([]);
   const [message, setMessage] = useState<string | null>(null);
 
@@ -56,25 +86,7 @@ function FolderPicker({ onOpen }: { onOpen(folder: RecentFolder): void }) {
     onOpen(await rememberFolder(item.folder));
   };
 
-  const [last, ...older] = recent;
-  return (
-    <div className={styles.center}>
-      <h1 className={styles.title}>로컬 폴더 열기</h1>
-      <p className={styles.text}>맥에 있는 폴더를 열어 코드와 마크다운을 보고 고칩니다. 파일은 이 브라우저 밖으로 나가지 않습니다.</p>
-      <div className={styles.actions}>
-        {last && <Button onClick={() => reopen(last)}>‘{last.name}’ 다시 열기</Button>}
-        <Button variant={last ? "outline" : "ink"} onClick={openNew}>
-          폴더 열기
-        </Button>
-      </div>
-      {message && (
-        <p className={styles.message} role="alert">
-          {message}
-        </p>
-      )}
-      {older.length > 0 && <RecentList folders={older} onOpen={reopen} />}
-    </div>
-  );
+  return { recent, message, openNew, reopen };
 }
 
 function RecentList({ folders, onOpen }: { folders: RecentFolder[]; onOpen(folder: RecentFolder): void }) {

@@ -1,11 +1,11 @@
 "use client";
 
-import { useEffect, useEffectEvent, useReducer, useState } from "react";
+import { useEffect, useEffectEvent, useReducer, useState, type Dispatch } from "react";
 import { readPref, writePref } from "@/features/shell/prefs";
 import { lastModifiedAt, readFileAt, writeTextFile } from "./fs/fileSystem";
 import type { DirectoryHandle } from "./fs/handles";
 import { baseName } from "./paths";
-import { activeTab, initialTabs, isDirty, tabsReducer, type OpenTab, type TabsState } from "./tabs";
+import { activeTab, initialTabs, isDirty, tabsReducer, type OpenTab, type TabsAction, type TabsState } from "./tabs";
 
 interface RememberedTabs {
   paths: string[];
@@ -43,21 +43,13 @@ export function useOpenFiles(root: DirectoryHandle, folderId: string): OpenFiles
     if (!alreadyOpen) dispatch({ type: "loaded", path, result: await readFileAt(root, path) });
   };
 
-  const save = async (path: string, overwrite = false): Promise<boolean> => {
-    const tab = state.tabs.find((item) => item.path === path);
-    if (!tab || tab.content.kind !== "text") return false;
-    const { text, lastModified } = tab.content;
-    try {
-      const result = await writeTextFile(root, path, text, { expectedLastModified: lastModified, overwrite });
-      if (result.kind === "saved") dispatch({ type: "saved", path, text, lastModified: result.lastModified });
-      if (result.kind === "conflict") setConflictPath(path);
-      if (result.kind === "missing") setNotice(`${baseName(path)}: 디스크에서 삭제된 파일입니다.`);
-      return result.kind === "saved";
-    } catch (error) {
-      setNotice(`${baseName(path)}을(를) 저장하지 못했습니다. ${error instanceof Error ? error.message : ""}`.trim());
-      return false;
-    }
-  };
+  const save = (path: string, overwrite = false) =>
+    saveTab(root, state.tabs.find((item) => item.path === path), {
+      overwrite,
+      onSaved: (text, lastModified) => dispatch({ type: "saved", path, text, lastModified }),
+      onConflict: () => setConflictPath(path),
+      onNotice: setNotice,
+    });
 
   const takeDiskVersion = async (path: string) => {
     setConflictPath(null);
@@ -75,15 +67,45 @@ export function useOpenFiles(root: DirectoryHandle, folderId: string): OpenFiles
     notice,
     conflictPath,
     openFile,
-    activate: (path) => dispatch({ type: "activate", path }),
-    close: (path) => dispatch({ type: "close", path }),
-    edit: (path, text) => dispatch({ type: "edit", path, text }),
     save,
     takeDiskVersion,
     dismissConflict: () => setConflictPath(null),
+    ...tabActions(dispatch),
+  };
+}
+
+function tabActions(dispatch: Dispatch<TabsAction>): Pick<OpenFiles, "activate" | "close" | "edit" | "toggleMode" | "cursorUsed"> {
+  return {
+    activate: (path) => dispatch({ type: "activate", path }),
+    close: (path) => dispatch({ type: "close", path }),
+    edit: (path, text) => dispatch({ type: "edit", path, text }),
     toggleMode: (path) => dispatch({ type: "toggleMode", path }),
     cursorUsed: (path) => dispatch({ type: "cursorUsed", path }),
   };
+}
+
+interface SaveOptions {
+  overwrite: boolean;
+  onSaved(text: string, lastModified: number): void;
+  onConflict(): void;
+  onNotice(notice: string): void;
+}
+
+/** True only when the text reached the disk. */
+async function saveTab(root: DirectoryHandle, tab: OpenTab | undefined, options: SaveOptions): Promise<boolean> {
+  if (!tab || tab.content.kind !== "text") return false;
+  const { text, lastModified } = tab.content;
+  const name = baseName(tab.path);
+  try {
+    const result = await writeTextFile(root, tab.path, text, { expectedLastModified: lastModified, overwrite: options.overwrite });
+    if (result.kind === "saved") options.onSaved(text, result.lastModified);
+    if (result.kind === "conflict") options.onConflict();
+    if (result.kind === "missing") options.onNotice(`${name}: 디스크에서 삭제된 파일입니다.`);
+    return result.kind === "saved";
+  } catch (error) {
+    options.onNotice(`${name}을(를) 저장하지 못했습니다. ${error instanceof Error ? error.message : ""}`.trim());
+    return false;
+  }
 }
 
 function useNoticeTimeout(notice: string | null, setNotice: (notice: string | null) => void) {
