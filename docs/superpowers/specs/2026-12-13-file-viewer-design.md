@@ -79,8 +79,8 @@
 
 | 용도 | 라이브러리 |
 |---|---|
-| 마크다운 렌더링 | `react-markdown`, `remark-gfm`, `remark-frontmatter`, `remark-math`, `rehype-katex`, `rehype-raw`, `rehype-sanitize` |
-| frontmatter 해석 | `yaml` |
+| 마크다운 렌더링 | `react-markdown`, `remark-gfm`, `remark-math`, `rehype-katex`, `rehype-raw`, `rehype-sanitize` |
+| frontmatter 해석 | `yaml` (앞부분은 정규식으로 직접 떼어 낸다) |
 | 언어별 강조 | `@codemirror/language-data` (필요할 때 불러옴) |
 | 파일 안 찾기 | `@codemirror/search` |
 | 다이어그램 | `mermaid` (mermaid 블록이 있을 때만 불러옴) |
@@ -99,7 +99,7 @@
 
 - 처음에는 "폴더 열기" 버튼과 최근 폴더 목록을 보여 준다.
 - 다시 들어오면 마지막 폴더 이름이 적힌 "다시 열기" 버튼을 먼저 보여 준다. 누르면 `requestPermission({ mode: "readwrite" })`를 부른다.
-- 상단 바에는 "파일 — 폴더 이름"을 표시한다.
+- 상단 바에는 다른 메뉴처럼 "파일"만 표시하고, 폴더 이름은 왼쪽 패널 머리에 표시한다.
 
 ### 5.6 왼쪽 패널 **[제안]**
 
