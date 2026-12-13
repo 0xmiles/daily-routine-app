@@ -1,0 +1,284 @@
+/*
+ * 파일: explorer on the left, tabs and the open file on the right. The whole
+ * workbench fills the space under the shell's top bar; each pane scrolls on its own.
+ */
+.workbench {
+  display: flex;
+  height: calc(100dvh - var(--bar-h) - env(safe-area-inset-top));
+  min-height: 360px;
+  border-top: 1px solid var(--rule);
+}
+
+/* ---------- explorer ---------- */
+
+.side {
+  display: flex;
+  flex: 0 0 260px;
+  flex-direction: column;
+  min-width: 0;
+  border-inline-end: 1px solid var(--rule);
+  background: color-mix(in srgb, var(--accent) 5%, var(--paper));
+}
+
+.sideHead {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px 8px;
+}
+
+.folderName {
+  overflow: hidden;
+  font-weight: 700;
+  font-size: 14px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.sideTabs {
+  display: flex;
+  gap: 4px;
+}
+
+.sideTab {
+  flex: 1;
+  height: 28px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--pencil);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.sideTab:hover {
+  background: color-mix(in srgb, var(--rule) 60%, transparent);
+}
+
+.sideTabOn {
+  background: var(--accent-soft);
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.sideBody {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.sideFoot {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 12px;
+  border-top: 1px solid var(--rule);
+}
+
+.linkButton {
+  padding: 2px 0;
+  border: 0;
+  background: transparent;
+  color: var(--pencil);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.linkButton:hover {
+  color: var(--ink);
+  text-decoration: underline;
+}
+
+/* ---------- editor side ---------- */
+
+.main {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.tabBar {
+  display: flex;
+  flex: none;
+  overflow-x: auto;
+  border-bottom: 1px solid var(--rule);
+  background: color-mix(in srgb, var(--rule) 25%, var(--paper));
+  scrollbar-width: thin;
+}
+
+.tab {
+  display: flex;
+  flex: none;
+  align-items: center;
+  max-width: 220px;
+  border-inline-end: 1px solid var(--rule);
+  color: var(--pencil);
+}
+
+.tabActive {
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: inset 0 2px 0 var(--accent);
+}
+
+.tabName {
+  overflow: hidden;
+  padding: 8px 4px 8px 12px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 13px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+
+.tabClose {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  margin-inline-end: 6px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--pencil);
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.tabClose:hover {
+  background: color-mix(in srgb, var(--rule) 70%, transparent);
+  color: var(--ink);
+}
+
+.tabDirty {
+  color: var(--ink);
+  font-size: 10px;
+}
+
+.fileHead {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  min-height: 34px;
+  padding: 0 12px;
+  border-bottom: 1px solid var(--rule);
+  font-size: 12px;
+}
+
+.filePath {
+  flex: 1;
+  overflow: hidden;
+  color: var(--pencil);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.headButton {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 24px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--rule) 60%, transparent);
+  color: var(--ink);
+  font: inherit;
+  cursor: pointer;
+}
+
+.headButton kbd {
+  color: var(--pencil);
+  font: inherit;
+  font-size: 11px;
+}
+
+.content {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.message {
+  margin: 0;
+  padding: 32px;
+  color: var(--pencil);
+}
+
+.imagePreview {
+  display: grid;
+  place-items: center;
+  height: 100%;
+  overflow: auto;
+  padding: 24px;
+  background: repeating-conic-gradient(color-mix(in srgb, var(--rule) 45%, transparent) 0% 25%, transparent 0% 50%) 0 0 / 16px 16px;
+}
+
+.imagePreview img {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+}
+
+.empty {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  color: var(--pencil);
+}
+
+.empty p {
+  margin: 0;
+}
+
+.shortcuts {
+  display: grid;
+  grid-template-columns: auto auto;
+  gap: 6px 16px;
+  margin: 0;
+  font-size: 13px;
+}
+
+.shortcuts dt {
+  font-family: ui-monospace, "SF Mono", Menlo, monospace;
+  text-align: end;
+}
+
+.shortcuts dd {
+  margin: 0;
+}
+
+.notice {
+  position: absolute;
+  bottom: 16px;
+  left: 50%;
+  margin: 0;
+  padding: 8px 14px;
+  border-radius: var(--radius-md);
+  background: var(--ink);
+  color: var(--paper);
+  font-size: 13px;
+  opacity: 0;
+  pointer-events: none;
+  transform: translateX(-50%) translateY(8px);
+  transition:
+    opacity var(--dur-fast) ease-out,
+    transform var(--dur-fast) ease-out;
+}
+
+.noticeOn {
+  opacity: 1;
+  transform: translateX(-50%);
+}

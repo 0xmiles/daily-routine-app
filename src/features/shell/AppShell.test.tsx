@@ -178,6 +178,19 @@ describe("AppShell wide (≥900px)", () => {
     expect(screen.queryByRole("navigation", { name: "전체 메뉴" })).toBeNull();
   });
 
+  it("drawer offers 파일 only where the browser can open local folders", async () => {
+    setWide(true);
+    (window as { showDirectoryPicker?: unknown }).showDirectoryPicker = vi.fn();
+    try {
+      renderShell();
+      await userEvent.click(screen.getByRole("button", { name: "메뉴 열기" }));
+      const drawer = screen.getByRole("navigation", { name: "전체 메뉴" });
+      expect(within(drawer).getByRole("link", { name: "파일" }).getAttribute("href")).toBe("/files");
+    } finally {
+      delete (window as { showDirectoryPicker?: unknown }).showDirectoryPicker;
+    }
+  });
+
   it("pinning keeps the drawer as a sidebar and is remembered", async () => {
     setWide(true);
     const { unmount } = renderShell();

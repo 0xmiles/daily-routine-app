@@ -1,0 +1,324 @@
+/*
+ * 노트 style (spec §5.10): Pretendard, h2 underlined with the highlighter,
+ * rounded quote boxes, tinted table heads. Every colour is a theme variable.
+ */
+.scroller {
+  height: 100%;
+  overflow-y: auto;
+  scroll-padding-top: 16px;
+}
+
+.layout {
+  display: flex;
+  justify-content: center;
+  gap: 32px;
+  padding: 28px 32px 30vh;
+}
+
+.document {
+  flex: 0 1 760px;
+  min-width: 0;
+  color: var(--ink);
+  font-size: 15.5px;
+  line-height: 1.72;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+
+.document :is(h1, h2, h3, h4, h5, h6) {
+  margin: 1.6em 0 0.5em;
+  font-family: var(--font-stack-head);
+  line-height: 1.35;
+  letter-spacing: -0.015em;
+  scroll-margin-top: 16px;
+}
+
+.document h1 {
+  font-size: 1.75em;
+}
+
+.document h2 {
+  display: inline-block;
+  font-size: 1.35em;
+  background: linear-gradient(transparent 58%, var(--marker) 58%);
+}
+
+.document h3 {
+  font-size: 1.15em;
+}
+
+.document :is(h4, h5, h6) {
+  font-size: 1em;
+}
+
+.document > :first-child,
+.document > section + * {
+  margin-top: 0;
+}
+
+.document p,
+.document :is(ul, ol),
+.document table,
+.document details {
+  margin: 0 0 0.9em;
+}
+
+.document :is(ul, ol) {
+  padding-inline-start: 1.4em;
+}
+
+.document li + li {
+  margin-top: 0.2em;
+}
+
+.document :global(.contains-task-list) {
+  padding-inline-start: 0.2em;
+  list-style: none;
+}
+
+.document :global(.task-list-item) input {
+  margin-inline-end: 0.5em;
+  accent-color: var(--accent);
+}
+
+.document a {
+  color: var(--sat);
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, var(--sat) 40%, transparent);
+  text-underline-offset: 3px;
+}
+
+.document blockquote {
+  margin: 0 0 1em;
+  padding: 10px 14px;
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--marker) 35%, var(--sheet));
+  color: var(--ink);
+}
+
+.document blockquote > :last-child {
+  margin-bottom: 0;
+}
+
+.document hr {
+  margin: 2em 0;
+  border: 0;
+  border-top: 1px dashed var(--rule);
+}
+
+.document table {
+  display: block;
+  max-width: 100%;
+  overflow-x: auto;
+  border-collapse: collapse;
+  font-size: 0.94em;
+}
+
+.document :is(th, td) {
+  padding: 6px 12px;
+  border: 1px solid var(--rule);
+}
+
+.document th {
+  background: color-mix(in srgb, var(--marker) 35%, var(--sheet));
+  font-weight: 600;
+  text-align: start;
+}
+
+.document img {
+  max-width: 100%;
+  height: auto;
+  border-radius: var(--radius-sm);
+}
+
+.document :not(pre) > code {
+  padding: 0.1em 0.38em;
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--rule) 55%, transparent);
+  font-family: ui-monospace, "SF Mono", Menlo, monospace;
+  font-size: 0.88em;
+}
+
+.document summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+
+/* ---------- frontmatter card ---------- */
+
+.frontmatter {
+  margin: 0 0 1.6em;
+  padding: 12px 16px;
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--marker) 28%, var(--sheet));
+  font-size: 14px;
+}
+
+.frontmatterTitle {
+  margin: 0 0 6px;
+  font-family: var(--font-stack-head);
+  font-size: 1.25em;
+  font-weight: 700;
+}
+
+.fields {
+  display: grid;
+  gap: 3px;
+  margin: 0;
+}
+
+.field {
+  display: grid;
+  grid-template-columns: minmax(64px, max-content) 1fr;
+  gap: 14px;
+}
+
+.fieldKey {
+  color: var(--pencil);
+}
+
+.fieldValue {
+  min-width: 0;
+  margin: 0;
+}
+
+.fieldValue .fields {
+  padding-inline-start: 4px;
+}
+
+.fieldEmpty {
+  color: var(--pencil);
+}
+
+.chip {
+  display: inline-block;
+  margin: 1px 4px 1px 0;
+  padding: 0 8px;
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--accent) 30%, var(--sheet));
+  font-size: 12.5px;
+  line-height: 1.7;
+}
+
+.frontmatterError {
+  margin: 0 0 6px;
+  color: var(--sun);
+  font-weight: 600;
+}
+
+.frontmatterRaw {
+  margin: 0;
+  white-space: pre-wrap;
+  font-family: ui-monospace, "SF Mono", Menlo, monospace;
+  font-size: 12.5px;
+}
+
+/* ---------- code ---------- */
+
+.codeBlock {
+  position: relative;
+  margin: 0 0 1em;
+}
+
+.pre {
+  margin: 0;
+  padding: 14px 16px;
+  overflow-x: auto;
+  border-radius: var(--radius-md);
+  background: var(--sheet);
+  box-shadow: inset 0 0 0 1px var(--rule);
+  font-family: ui-monospace, "SF Mono", Menlo, monospace;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.codeLanguage {
+  position: absolute;
+  top: 6px;
+  right: 56px;
+  color: var(--pencil);
+  font-size: 11px;
+}
+
+.copyButton {
+  position: absolute;
+  top: 4px;
+  right: 6px;
+  padding: 2px 8px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--pencil);
+  font: inherit;
+  font-size: 11.5px;
+  cursor: pointer;
+}
+
+.copyButton:hover {
+  background: color-mix(in srgb, var(--rule) 70%, transparent);
+  color: var(--ink);
+}
+
+.mermaid {
+  display: flex;
+  justify-content: center;
+  margin: 0 0 1em;
+  overflow-x: auto;
+}
+
+.mermaidError {
+  margin: 0 0 6px;
+  color: var(--sun);
+  font-size: 13px;
+}
+
+/* ---------- table of contents (wide screens) ---------- */
+
+.toc {
+  display: none;
+}
+
+@media (min-width: 1200px) {
+  .toc {
+    position: sticky;
+    top: 0;
+    display: flex;
+    flex: 0 0 200px;
+    flex-direction: column;
+    align-self: flex-start;
+    max-height: calc(100dvh - var(--bar-h) - 80px);
+    overflow-y: auto;
+    padding-top: 4px;
+  }
+}
+
+.tocTitle {
+  margin: 0 0 6px 8px;
+  color: var(--pencil);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.tocItem {
+  padding-block: 3px;
+  padding-inline-end: 6px;
+  border: 0;
+  border-inline-start: 2px solid transparent;
+  background: transparent;
+  color: var(--pencil);
+  font: inherit;
+  font-size: 12.5px;
+  line-height: 1.45;
+  text-align: start;
+  cursor: pointer;
+}
+
+.tocItem:hover {
+  color: var(--ink);
+}
+
+.tocActive {
+  border-inline-start-color: var(--accent);
+  color: var(--ink);
+  font-weight: 600;
+}

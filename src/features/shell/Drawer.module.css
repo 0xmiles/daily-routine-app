@@ -142,6 +142,11 @@
   --tone: var(--tab-memo);
 }
 
+.item[data-tone="files"],
+.sub[data-tone="files"] {
+  --tone: var(--tab-files);
+}
+
 .item[data-tone="assets"],
 .sub[data-tone="assets"] {
   --tone: var(--tab-assets);
