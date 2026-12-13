@@ -26,18 +26,20 @@ export function CodeBlock({ language, code }: { language: string; code: string }
   );
 }
 
+/** react-markdown reuses this component when the file reloads, so lines count only for the code they came from. */
 function useHighlightedLines(language: string, code: string): HighlightedSpan[][] | null {
-  const [lines, setLines] = useState<HighlightedSpan[][] | null>(null);
+  const source = `${language}\n${code}`;
+  const [highlighted, setHighlighted] = useState<{ source: string; lines: HighlightedSpan[][] } | null>(null);
   useEffect(() => {
     let cancelled = false;
     loadLanguage(languageForFence(language)).then((support) => {
-      if (!cancelled && support) setLines(highlightLines(code, support));
+      if (!cancelled && support) setHighlighted({ source, lines: highlightLines(code, support) });
     });
     return () => {
       cancelled = true;
     };
-  }, [language, code]);
-  return lines;
+  }, [language, code, source]);
+  return highlighted?.source === source ? highlighted.lines : null;
 }
 
 function useCopyFeedback(code: string) {

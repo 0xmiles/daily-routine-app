@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useEffectEvent, useState } from "react";
+import { useRouter } from "next/navigation";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { cx } from "@/ui/primitives";
 import { FileContent } from "./FileContent";
 import { fileKindOf } from "./fileKinds";
@@ -13,6 +14,7 @@ import { ConflictSheet, UnsavedChangesSheet } from "./sheets";
 import { TabBar } from "./TabBar";
 import { isDirty, type OpenTab } from "./tabs";
 import { useOpenFiles, type OpenFiles } from "./useOpenFiles";
+import { useHoldAppLinks, useUnsavedGuard, type UnsavedGuard } from "./useUnsavedGuard";
 import styles from "./Workbench.module.css";
 
 export interface WorkbenchProps {
@@ -25,24 +27,38 @@ type SidePanel = "tree" | "search";
 export function Workbench({ folder, onCloseFolder }: WorkbenchProps) {
   const root = folder.folder;
   const files = useOpenFiles(root, folder.id);
-  const closing = useCloseRequest(files);
+  const guard = useUnsavedGuard(files);
   const search = useSearchRequest(root);
   const side = useSidePanel();
-  useWorkbenchShortcuts(files, closing.request, side.showSearch);
+  const leaving = useLeaving(files, guard, onCloseFolder);
+  const workbenchRef = useRef<HTMLDivElement>(null);
+  useWorkbenchShortcuts(files, leaving.closeTab, side.showSearch);
+  useHoldAppLinks(workbenchRef, files.state.tabs.some(isDirty), leaving.navigate);
 
   return (
-    <div className={styles.workbench}>
-      <ExplorerSide folder={folder} files={files} side={side} search={search} onCloseFolder={onCloseFolder} />
+    <div className={styles.workbench} ref={workbenchRef}>
+      <ExplorerSide folder={folder} files={files} side={side} search={search} onCloseFolder={leaving.closeFolder} />
       <section className={styles.main} aria-label="편집기">
-        <TabBar tabs={files.state.tabs} activePath={files.state.activePath} onActivate={files.activate} onClose={closing.request} />
+        <TabBar tabs={files.state.tabs} activePath={files.state.activePath} onActivate={files.activate} onClose={leaving.closeTab} />
         {files.active ? <ActiveFile files={files} tab={files.active} root={root} /> : <EmptyState />}
         <p className={cx(styles.notice, files.notice && styles.noticeOn)} role="status" aria-live="polite">
           {files.notice}
         </p>
       </section>
-      <WorkbenchSheets files={files} closing={closing} />
+      <WorkbenchSheets files={files} guard={guard} />
     </div>
   );
+}
+
+/** Every way out of a tab or the folder goes through the unsaved-changes guard. */
+function useLeaving(files: OpenFiles, guard: UnsavedGuard, onCloseFolder: () => void) {
+  const router = useRouter();
+  const allPaths = () => files.state.tabs.map((tab) => tab.path);
+  return {
+    closeTab: (path: string) => guard.request([path], () => files.close(path)),
+    closeFolder: () => guard.request(allPaths(), onCloseFolder),
+    navigate: (href: string) => guard.request(allPaths(), () => router.push(href)),
+  };
 }
 
 interface SidePanelState {
@@ -64,36 +80,6 @@ function useSidePanel(): SidePanelState {
       setSearchFocusKey((key) => key + 1);
     },
     searchFocusKey,
-  };
-}
-
-interface CloseRequest {
-  path: string | null;
-  request(path: string): void;
-  cancel(): void;
-  discard(): void;
-  saveAndClose(): Promise<void>;
-}
-
-/** Closing a tab with unsaved edits asks first; a clean tab closes at once. */
-function useCloseRequest(files: OpenFiles): CloseRequest {
-  const [path, setPath] = useState<string | null>(null);
-  return {
-    path,
-    request(target) {
-      const tab = files.state.tabs.find((item) => item.path === target);
-      if (tab && isDirty(tab)) setPath(target);
-      else files.close(target);
-    },
-    cancel: () => setPath(null),
-    discard() {
-      if (path) files.close(path);
-      setPath(null);
-    },
-    async saveAndClose() {
-      setPath(null);
-      if (path && (await files.save(path))) files.close(path);
-    },
   };
 }
 
@@ -160,7 +146,7 @@ function useSearchRequest(root: RecentFolder["folder"]): FolderSearchState {
   return { ...useFolderSearch(root, request), request, setRequest };
 }
 
-function WorkbenchSheets({ files, closing }: { files: OpenFiles; closing: CloseRequest }) {
+function WorkbenchSheets({ files, guard }: { files: OpenFiles; guard: UnsavedGuard }) {
   const overwrite = () => {
     const path = files.conflictPath;
     files.dismissConflict();
@@ -168,7 +154,7 @@ function WorkbenchSheets({ files, closing }: { files: OpenFiles; closing: CloseR
   };
   return (
     <>
-      <UnsavedChangesSheet path={closing.path} onCancel={closing.cancel} onDiscard={closing.discard} onSave={closing.saveAndClose} />
+      <UnsavedChangesSheet paths={guard.pendingPaths} onCancel={guard.cancel} onDiscard={guard.discard} onSave={guard.saveAndLeave} />
       <ConflictSheet
         path={files.conflictPath}
         onCancel={files.dismissConflict}
@@ -275,6 +261,7 @@ function useWorkbenchShortcuts(files: OpenFiles, requestClose: (path: string) =>
     const action = shortcutFor(event);
     if (!action || event.isComposing || isDialogOpen()) return;
     event.preventDefault();
+    if (event.repeat) return;
     const path = files.active?.path;
     if (action === "showSearch") showSearch();
     else if (path) fileActions[action](path);

@@ -5,17 +5,18 @@ import { baseName } from "./paths";
 import styles from "./sheets.module.css";
 
 export interface UnsavedChangesSheetProps {
-  /** The tab being closed; null hides the sheet. */
-  path: string | null;
+  /** The tabs whose edits would be lost; empty hides the sheet. */
+  paths: string[];
   onSave(): void;
   onDiscard(): void;
   onCancel(): void;
 }
 
-export function UnsavedChangesSheet({ path, onSave, onDiscard, onCancel }: UnsavedChangesSheetProps) {
+export function UnsavedChangesSheet({ paths, onSave, onDiscard, onCancel }: UnsavedChangesSheetProps) {
+  const subject = paths.length === 1 ? baseName(paths[0]) : `파일 ${paths.length}개`;
   return (
-    <Sheet open={path !== null} onClose={onCancel} title="저장하지 않은 변경이 있어요">
-      <p className={styles.text}>{path && `${baseName(path)}의 변경을 저장할까요? 저장하지 않으면 변경이 사라집니다.`}</p>
+    <Sheet open={paths.length > 0} onClose={onCancel} title="저장하지 않은 변경이 있어요">
+      <p className={styles.text}>{`${subject}의 변경을 저장할까요? 저장하지 않으면 변경이 사라집니다.`}</p>
       <div className={styles.actions}>
         <Button variant="ghost" onClick={onCancel}>
           취소

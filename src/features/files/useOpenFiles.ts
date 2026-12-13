@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useEffectEvent, useReducer, useState, type Dispatch } from "react";
+import { useEffect, useEffectEvent, useReducer, useRef, useState, type Dispatch } from "react";
 import { readPref, writePref } from "@/features/shell/prefs";
 import { lastModifiedAt, readFileAt, writeTextFile } from "./fs/fileSystem";
 import type { DirectoryHandle } from "./fs/handles";
@@ -35,7 +35,7 @@ export interface OpenFiles {
 export function useOpenFiles(root: DirectoryHandle, folderId: string): OpenFiles {
   const [state, dispatch] = useReducer(tabsReducer, initialTabs);
   const [notice, setNotice] = useState<string | null>(null);
-  const [conflictPath, setConflictPath] = useState<string | null>(null);
+  const saving = useSaving(root, state, dispatch, setNotice);
 
   const openFile = async (path: string, line?: number) => {
     const alreadyOpen = state.tabs.some((tab) => tab.path === path);
@@ -43,35 +43,42 @@ export function useOpenFiles(root: DirectoryHandle, folderId: string): OpenFiles
     if (!alreadyOpen) dispatch({ type: "loaded", path, result: await readFileAt(root, path) });
   };
 
-  const save = (path: string, overwrite = false) =>
-    saveTab(root, state.tabs.find((item) => item.path === path), {
-      overwrite,
-      onSaved: (text, lastModified) => dispatch({ type: "saved", path, text, lastModified }),
-      onConflict: () => setConflictPath(path),
-      onNotice: setNotice,
-    });
+  useNoticeTimeout(notice, setNotice);
+  useRememberedTabs(folderId, state, openFile, (path) => dispatch({ type: "activate", path }));
+  useFollowDiskChanges(root, state, (path, result) => dispatch({ type: "reloaded", path, result }));
+  useUnsavedWarning(state.tabs.some(isDirty));
+
+  return { state, active: activeTab(state), notice, openFile, ...saving, ...tabActions(dispatch) };
+}
+
+type Saving = Pick<OpenFiles, "save" | "conflictPath" | "dismissConflict" | "takeDiskVersion">;
+
+function useSaving(root: DirectoryHandle, state: TabsState, dispatch: Dispatch<TabsAction>, setNotice: (notice: string) => void): Saving {
+  const [conflictPath, setConflictPath] = useState<string | null>(null);
+  // A second save before the first lands would compare against the old lastModified and see a conflict.
+  const savingPaths = useRef(new Set<string>());
+
+  const save = async (path: string, overwrite = false) => {
+    if (savingPaths.current.has(path)) return false;
+    savingPaths.current.add(path);
+    try {
+      return await saveTab(root, state.tabs.find((item) => item.path === path), {
+        overwrite,
+        onSaved: (text, lastModified) => dispatch({ type: "saved", path, text, lastModified }),
+        onConflict: () => setConflictPath(path),
+        onNotice: setNotice,
+      });
+    } finally {
+      savingPaths.current.delete(path);
+    }
+  };
 
   const takeDiskVersion = async (path: string) => {
     setConflictPath(null);
     dispatch({ type: "loaded", path, result: await readFileAt(root, path) });
   };
 
-  useNoticeTimeout(notice, setNotice);
-  useRememberedTabs(folderId, state, openFile, (path) => dispatch({ type: "activate", path }));
-  useFollowDiskChanges(root, state, (path, result) => dispatch({ type: "reloaded", path, result }));
-  useUnsavedWarning(state.tabs.some(isDirty));
-
-  return {
-    state,
-    active: activeTab(state),
-    notice,
-    conflictPath,
-    openFile,
-    save,
-    takeDiskVersion,
-    dismissConflict: () => setConflictPath(null),
-    ...tabActions(dispatch),
-  };
+  return { save, conflictPath, dismissConflict: () => setConflictPath(null), takeDiskVersion };
 }
 
 function tabActions(dispatch: Dispatch<TabsAction>): Pick<OpenFiles, "activate" | "close" | "edit" | "toggleMode" | "cursorUsed"> {

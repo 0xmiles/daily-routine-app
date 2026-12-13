@@ -1,14 +1,22 @@
 import { EditorView } from "@codemirror/view";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createFakeFolder, type FakeFolder } from "./fs/fakeHandles";
 import type { PickedFolder } from "./fs/handles";
 import { Workbench } from "./Workbench";
 
-function renderWorkbench(folder: FakeFolder) {
+const routerPush = vi.fn();
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push: routerPush }) }));
+
+function renderWorkbench(folder: FakeFolder, onCloseFolder = () => {}) {
   const recent = { id: "test-folder", name: "project", folder: folder.root as PickedFolder, openedAt: 0 };
-  return render(<Workbench folder={recent} onCloseFolder={() => {}} />);
+  return render(
+    <>
+      <a href="/memo">메모로 가기</a>
+      <Workbench folder={recent} onCloseFolder={onCloseFolder} />
+    </>,
+  );
 }
 
 function editorView(): EditorView {
@@ -32,6 +40,7 @@ const pressSave = () => fireEvent.keyDown(document, { code: "KeyS", key: "s", me
 
 beforeEach(() => {
   window.localStorage.clear();
+  routerPush.mockClear();
 });
 
 describe("Workbench", () => {
@@ -108,5 +117,56 @@ describe("Workbench", () => {
     renderWorkbench(folder);
     expect(await screen.findByRole("tab", { name: "a.ts" })).toBeTruthy();
     expect(screen.getByRole("tab", { name: "b.ts" }).getAttribute("aria-selected")).toBe("true");
+  });
+
+  it("asks before another folder replaces unsaved edits", async () => {
+    const onCloseFolder = vi.fn();
+    renderWorkbench(createFakeFolder({ "a.ts": "one" }), onCloseFolder);
+    await openFromTree("a.ts");
+    await waitFor(() => editorView());
+    typeAtEnd("!");
+    await userEvent.click(screen.getByRole("button", { name: "다른 폴더 열기" }));
+    const dialog = await screen.findByRole("dialog");
+    expect(onCloseFolder).not.toHaveBeenCalled();
+    await userEvent.click(within(dialog).getByRole("button", { name: "저장 안 함" }));
+    expect(onCloseFolder).toHaveBeenCalledTimes(1);
+  });
+
+  it("holds a menu link while edits are unsaved, and follows it after saving", async () => {
+    const folder = createFakeFolder({ "a.ts": "one" });
+    renderWorkbench(folder);
+    await openFromTree("a.ts");
+    await waitFor(() => editorView());
+    typeAtEnd("!");
+    await userEvent.click(screen.getByRole("link", { name: "메모로 가기" }));
+    const dialog = await screen.findByRole("dialog");
+    await userEvent.click(within(dialog).getByRole("button", { name: "저장" }));
+    await waitFor(() => expect(routerPush).toHaveBeenCalledWith("/memo"));
+    expect(folder.read("a.ts")).toBe("one!");
+  });
+
+  it("keeps CRLF files clean when opened and CRLF when saved", async () => {
+    const folder = createFakeFolder({ "win.ts": "a\r\nb\r\n" });
+    renderWorkbench(folder);
+    await openFromTree("win.ts");
+    await waitFor(() => editorView());
+    expect(screen.getByRole("button", { name: "win.ts 닫기" })).toBeTruthy();
+    typeAtEnd("c");
+    pressSave();
+    await waitFor(() => expect(folder.read("win.ts")).toBe("a\r\nb\r\nc"));
+  });
+
+  it("ignores a save of a file that is still saving, and leaves the newer edits marked unsaved", async () => {
+    const folder = createFakeFolder({ "a.ts": "one" });
+    renderWorkbench(folder);
+    await openFromTree("a.ts");
+    await waitFor(() => editorView());
+    typeAtEnd(" two");
+    pressSave();
+    typeAtEnd(" three");
+    pressSave();
+    await waitFor(() => expect(folder.read("a.ts")).toBe("one two"));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(screen.getByRole("button", { name: "a.ts 닫기 (저장 안 됨)" })).toBeTruthy();
   });
 });

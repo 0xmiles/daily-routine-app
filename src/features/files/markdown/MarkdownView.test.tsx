@@ -68,4 +68,24 @@ describe("MarkdownView", () => {
     expect(screen.getByRole("button", { name: "복사" })).toBeTruthy();
     await waitFor(() => expect(screen.getByText("const answer = 42;", { exact: false })).toBeTruthy());
   });
+
+  it("jumps to a footnote even though the sanitizer prefixed its id", async () => {
+    const scrolled = vi.fn();
+    Element.prototype.scrollIntoView = scrolled;
+    const { container } = renderMarkdown("Claim[^1]\n\n[^1]: Source");
+    const reference = container.querySelector<HTMLAnchorElement>("sup a");
+    if (!reference) throw new Error(`no footnote reference in ${container.innerHTML}`);
+    await userEvent.click(reference);
+    expect(scrolled).toHaveBeenCalledTimes(1);
+    expect((scrolled.mock.contexts[0] as HTMLElement).textContent).toContain("Source");
+  });
+
+  it("drops the old highlighting when a reloaded code block changes", async () => {
+    const folder = createFakeFolder({ "a.md": "" });
+    const view = (source: string) => <MarkdownView root={folder.root} path="a.md" source={source} onOpenFile={() => {}} />;
+    const { container, rerender } = render(view("```ts\nconst answer = 42;\n```"));
+    await waitFor(() => expect(container.querySelector("pre [class*=tok-]")).not.toBeNull());
+    rerender(view("```\nplain words\n```"));
+    expect(container.querySelector("pre")?.textContent?.trim()).toBe("plain words");
+  });
 });

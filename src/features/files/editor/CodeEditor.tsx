@@ -22,15 +22,17 @@ export interface CodeEditorProps {
 interface MountedEditor {
   view: EditorView;
   setup: CodeEditorSetup;
+  /** The text the editor last reported or was given; anything else in `text` came from disk. */
+  knownText: string;
 }
 
-/** Mount with `key={path}`: one editor per file keeps undo history per tab. */
+/** Mount with `key={path}`: each file gets its own editor, and its undo history lasts while the tab is showing. */
 export function CodeEditor({ path, text, onChange, cursorLine, onCursorUsed }: CodeEditorProps) {
   const hostRef = useRef<HTMLDivElement>(null);
   // Effects run in call order, so the view exists before the hooks below touch it.
   const editorRef = useEditorView(hostRef, text, onChange);
   useEditorLanguage(editorRef, path);
-  useEffect(() => replaceDocumentIfChangedOnDisk(editorRef.current?.view ?? null, text), [editorRef, text]);
+  useEffect(() => replaceDocumentIfChangedOnDisk(editorRef.current, text), [editorRef, text]);
   useCursorJump(editorRef, cursorLine, onCursorUsed);
   return <div ref={hostRef} className={cx(styles.editor, syntax.syntax)} />;
 }
@@ -42,12 +44,13 @@ function useEditorView(hostRef: RefObject<HTMLDivElement | null>, text: string, 
   const reportChange = useEffectEvent((next: string) => onChange(next));
 
   useEffect(() => {
-    const setup = codeEditorSetup((next) => reportChange(next));
-    const view = new EditorView({
-      parent: hostRef.current!,
-      state: EditorState.create({ doc: initialText.current, extensions: setup.extensions }),
+    const setup = codeEditorSetup((next) => {
+      if (editorRef.current) editorRef.current.knownText = next;
+      reportChange(next);
     });
-    editorRef.current = { view, setup };
+    const extensions = [setup.extensions, lineSeparatorOf(initialText.current)];
+    const view = new EditorView({ parent: hostRef.current!, state: EditorState.create({ doc: initialText.current, extensions }) });
+    editorRef.current = { view, setup, knownText: initialText.current };
     return () => {
       view.destroy();
       editorRef.current = null;
@@ -80,10 +83,16 @@ function useCursorJump(editorRef: RefObject<MountedEditor | null>, cursorLine: n
   }, [editorRef, cursorLine]);
 }
 
-/** Typing already updated the document; only a reload from disk makes them differ. */
-function replaceDocumentIfChangedOnDisk(view: EditorView | null, text: string) {
-  if (!view || view.state.doc.toString() === text) return;
-  view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: text } });
+/** Keeps CRLF files CRLF: by default the editor would join lines with "\n" and every line would change on save. */
+function lineSeparatorOf(text: string) {
+  return text.includes("\r\n") ? EditorState.lineSeparator.of("\r\n") : [];
+}
+
+/** Typing already updated the document; only a reload from disk brings text the editor has not seen. */
+function replaceDocumentIfChangedOnDisk(editor: MountedEditor | null, text: string) {
+  if (!editor || text === editor.knownText) return;
+  editor.knownText = text;
+  editor.view.dispatch({ changes: { from: 0, to: editor.view.state.doc.length, insert: text } });
 }
 
 function moveCursorToLine(view: EditorView, lineNumber: number) {

@@ -40,6 +40,8 @@ export function useFolderSearch(root: DirectoryHandle, request: SearchRequest): 
     workerRef.current?.cancel();
     if (!request.query) return;
     const timer = window.setTimeout(() => {
+      // Stopped with the stop button while waiting for typing to pause.
+      if (id !== latestId.current) return;
       setState({ status: "searching", filesScanned: 0 });
       workerRef.current?.search(id, root, request);
     }, TYPING_PAUSE_MS);

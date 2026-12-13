@@ -64,7 +64,8 @@ export function codeEditorSetup(onDocumentChange: (text: string) => void): CodeE
     keymap.of([...defaultKeymap, ...historyKeymap, ...searchKeymap, ...foldKeymap, indentWithTab]),
     editorTheme,
     EditorView.updateListener.of((update) => {
-      if (update.docChanged) onDocumentChange(update.state.doc.toString());
+      // sliceDoc joins lines with the configured lineSeparator; doc.toString() always uses "\n".
+      if (update.docChanged) onDocumentChange(update.state.sliceDoc());
     }),
   ];
   return { language, extensions };

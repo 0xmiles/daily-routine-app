@@ -17,7 +17,7 @@ import { FrontmatterCard } from "./FrontmatterCard";
 import { rehypeHeadingIds, textOf } from "./headingIds";
 import { LocalImage } from "./LocalImage";
 import { MermaidBlock } from "./MermaidBlock";
-import { sanitizeSchema } from "./sanitizeSchema";
+import { SANITIZED_ID_PREFIX, sanitizeSchema } from "./sanitizeSchema";
 import { elementWithId, TableOfContents, useHeadings } from "./TableOfContents";
 import styles from "./MarkdownView.module.css";
 
@@ -72,8 +72,12 @@ export function MarkdownView({ root, path, source, onOpenFile }: MarkdownViewPro
   );
 }
 
+/** Ids from the document itself (footnotes, raw HTML) carry the sanitizer's prefix; heading ids are added after it. */
 function jumpToHeading(scrollerRef: RefObject<HTMLElement | null>, id: string) {
-  if (scrollerRef.current) elementWithId(scrollerRef.current, id)?.scrollIntoView({ block: "start" });
+  const scroller = scrollerRef.current;
+  if (!scroller) return;
+  const target = elementWithId(scroller, id) ?? elementWithId(scroller, `${SANITIZED_ID_PREFIX}${id}`);
+  target?.scrollIntoView({ block: "start" });
 }
 
 interface LinkContext {

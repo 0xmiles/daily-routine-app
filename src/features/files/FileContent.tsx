@@ -21,6 +21,7 @@ const UNSUPPORTED_MESSAGES = {
   "too-large": "5MB가 넘는 파일은 열지 않습니다.",
   "not-utf8": "UTF-8이 아닌 파일이라 열 수 없습니다. 잘못 읽은 채 저장하면 파일이 망가질 수 있습니다.",
   missing: "디스크에서 찾을 수 없는 파일입니다.",
+  unreadable: "파일을 읽지 못했습니다. 권한이나 다른 프로그램의 잠금을 확인한 뒤 탭을 닫고 다시 열어 주세요.",
 } as const;
 
 export function FileContent({ root, tab, onEdit, onCursorUsed, onOpenFile }: FileContentProps) {

@@ -1,6 +1,6 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { createFakeFolder } from "./fakeHandles";
-import { listDirectory, readFileAt, writeTextFile } from "./fileSystem";
+import { fileAt, lastModifiedAt, listDirectory, readFileAt, writeTextFile } from "./fileSystem";
 
 describe("listDirectory", () => {
   it("lists folders first, then files, each by name, without .git", async () => {
@@ -49,6 +49,15 @@ describe("readFileAt", () => {
     expect(await readFileAt(folder.root, "app.bin")).toEqual({ kind: "unsupported", reason: "binary" });
     expect(await readFileAt(folder.root, "euc-kr.txt")).toEqual({ kind: "unsupported", reason: "not-utf8" });
     expect(await readFileAt(folder.root, "huge.log")).toEqual({ kind: "unsupported", reason: "too-large" });
+  });
+
+  it("reports a file the browser refuses to read instead of throwing", async () => {
+    const folder = createFakeFolder({ "locked.txt": "secret" });
+    const handle = await fileAt(folder.root, "locked.txt");
+    vi.spyOn(handle, "getFile").mockRejectedValue(new DOMException("locked", "NotReadableError"));
+    vi.spyOn(folder.root, "getFileHandle").mockResolvedValue(handle);
+    expect(await readFileAt(folder.root, "locked.txt")).toEqual({ kind: "unsupported", reason: "unreadable" });
+    expect(await lastModifiedAt(folder.root, "locked.txt")).toBeNull();
   });
 
   it("reports files that are gone", async () => {

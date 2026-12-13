@@ -8,7 +8,8 @@ export interface DirectoryEntry {
   kind: "file" | "directory";
 }
 
-export type UnsupportedReason = "binary" | "too-large" | "not-utf8";
+/** "unreadable": the browser refused to read it (permission, lock); retried on the next open. */
+export type UnsupportedReason = "binary" | "too-large" | "not-utf8" | "unreadable";
 
 export type ReadResult =
   | { kind: "text"; text: string; lastModified: number }
@@ -65,6 +66,14 @@ export async function fileAt(root: DirectoryHandle, path: string): Promise<FileH
 }
 
 export async function readFileAt(root: DirectoryHandle, path: string): Promise<ReadResult> {
+  try {
+    return await readFileOrThrow(root, path);
+  } catch {
+    return { kind: "unsupported", reason: "unreadable" };
+  }
+}
+
+async function readFileOrThrow(root: DirectoryHandle, path: string): Promise<ReadResult> {
   const file = await getFileOrNull(root, path);
   if (!file) return { kind: "missing" };
   if (fileKindOf(file.name) === "image") return { kind: "image", file };
@@ -77,9 +86,9 @@ export async function readFileAt(root: DirectoryHandle, path: string): Promise<R
   return { kind: "text", text, lastModified: file.lastModified };
 }
 
-/** The file's current lastModified, or null if it is gone. */
+/** The file's current lastModified, or null if it is gone or cannot be read. */
 export async function lastModifiedAt(root: DirectoryHandle, path: string): Promise<number | null> {
-  const file = await getFileOrNull(root, path);
+  const file = await getFileOrNull(root, path).catch(() => null);
   return file ? file.lastModified : null;
 }
 
