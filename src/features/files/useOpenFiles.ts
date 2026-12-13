@@ -1,0 +1,148 @@
+"use client";
+
+import { useEffect, useEffectEvent, useReducer, useState } from "react";
+import { readPref, writePref } from "@/features/shell/prefs";
+import { lastModifiedAt, readFileAt, writeTextFile } from "./fs/fileSystem";
+import type { DirectoryHandle } from "./fs/handles";
+import { baseName } from "./paths";
+import { activeTab, initialTabs, isDirty, tabsReducer, type OpenTab, type TabsState } from "./tabs";
+
+interface RememberedTabs {
+  paths: string[];
+  activePath: string | null;
+}
+
+const NOTICE_MS = 4000;
+
+export interface OpenFiles {
+  state: TabsState;
+  active: OpenTab | undefined;
+  notice: string | null;
+  /** A save stopped because the file changed on disk; the person picks a version. */
+  conflictPath: string | null;
+  openFile(path: string, line?: number): Promise<void>;
+  activate(path: string): void;
+  close(path: string): void;
+  edit(path: string, text: string): void;
+  save(path: string, overwrite?: boolean): Promise<boolean>;
+  takeDiskVersion(path: string): Promise<void>;
+  dismissConflict(): void;
+  toggleMode(path: string): void;
+  cursorUsed(path: string): void;
+}
+
+/** Open tabs for one folder: reading, saving, remembering them and following changes on disk. */
+export function useOpenFiles(root: DirectoryHandle, folderId: string): OpenFiles {
+  const [state, dispatch] = useReducer(tabsReducer, initialTabs);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [conflictPath, setConflictPath] = useState<string | null>(null);
+
+  const openFile = async (path: string, line?: number) => {
+    const alreadyOpen = state.tabs.some((tab) => tab.path === path);
+    dispatch({ type: "open", path, line });
+    if (!alreadyOpen) dispatch({ type: "loaded", path, result: await readFileAt(root, path) });
+  };
+
+  const save = async (path: string, overwrite = false): Promise<boolean> => {
+    const tab = state.tabs.find((item) => item.path === path);
+    if (!tab || tab.content.kind !== "text") return false;
+    const { text, lastModified } = tab.content;
+    try {
+      const result = await writeTextFile(root, path, text, { expectedLastModified: lastModified, overwrite });
+      if (result.kind === "saved") dispatch({ type: "saved", path, text, lastModified: result.lastModified });
+      if (result.kind === "conflict") setConflictPath(path);
+      if (result.kind === "missing") setNotice(`${baseName(path)}: 디스크에서 삭제된 파일입니다.`);
+      return result.kind === "saved";
+    } catch (error) {
+      setNotice(`${baseName(path)}을(를) 저장하지 못했습니다. ${error instanceof Error ? error.message : ""}`.trim());
+      return false;
+    }
+  };
+
+  const takeDiskVersion = async (path: string) => {
+    setConflictPath(null);
+    dispatch({ type: "loaded", path, result: await readFileAt(root, path) });
+  };
+
+  useNoticeTimeout(notice, setNotice);
+  useRememberedTabs(folderId, state, openFile, (path) => dispatch({ type: "activate", path }));
+  useFollowDiskChanges(root, state, (path, result) => dispatch({ type: "reloaded", path, result }));
+  useUnsavedWarning(state.tabs.some(isDirty));
+
+  return {
+    state,
+    active: activeTab(state),
+    notice,
+    conflictPath,
+    openFile,
+    activate: (path) => dispatch({ type: "activate", path }),
+    close: (path) => dispatch({ type: "close", path }),
+    edit: (path, text) => dispatch({ type: "edit", path, text }),
+    save,
+    takeDiskVersion,
+    dismissConflict: () => setConflictPath(null),
+    toggleMode: (path) => dispatch({ type: "toggleMode", path }),
+    cursorUsed: (path) => dispatch({ type: "cursorUsed", path }),
+  };
+}
+
+function useNoticeTimeout(notice: string | null, setNotice: (notice: string | null) => void) {
+  useEffect(() => {
+    if (!notice) return;
+    const timer = window.setTimeout(() => setNotice(null), NOTICE_MS);
+    return () => window.clearTimeout(timer);
+  }, [notice, setNotice]);
+}
+
+/** Reopens the folder's tabs from last time, and keeps the list up to date. */
+function useRememberedTabs(
+  folderId: string,
+  state: TabsState,
+  openFile: (path: string) => Promise<void>,
+  activate: (path: string) => void,
+) {
+  const key = `files:tabs:${folderId}`;
+  const restore = useEffectEvent(async () => {
+    const remembered = readPref<RememberedTabs | null>(key, null);
+    if (!remembered) return;
+    for (const path of remembered.paths) await openFile(path);
+    if (remembered.activePath) activate(remembered.activePath);
+  });
+  useEffect(() => {
+    restore();
+  }, []);
+
+  const paths = state.tabs.map((tab) => tab.path).join("\n");
+  useEffect(() => {
+    writePref(key, { paths: paths ? paths.split("\n") : [], activePath: state.activePath } satisfies RememberedTabs);
+  }, [key, paths, state.activePath]);
+}
+
+/** When the window comes back into focus, clean tabs take whatever another program wrote. */
+function useFollowDiskChanges(
+  root: DirectoryHandle,
+  state: TabsState,
+  onReloaded: (path: string, result: Awaited<ReturnType<typeof readFileAt>>) => void,
+) {
+  const checkDisk = useEffectEvent(async () => {
+    for (const tab of state.tabs) {
+      if (tab.content.kind !== "text" || isDirty(tab)) continue;
+      const onDisk = await lastModifiedAt(root, tab.path);
+      if (onDisk !== null && onDisk !== tab.content.lastModified) onReloaded(tab.path, await readFileAt(root, tab.path));
+    }
+  });
+  useEffect(() => {
+    const onFocus = () => void checkDisk();
+    window.addEventListener("focus", onFocus);
+    return () => window.removeEventListener("focus", onFocus);
+  }, []);
+}
+
+function useUnsavedWarning(hasUnsaved: boolean) {
+  useEffect(() => {
+    if (!hasUnsaved) return;
+    const warn = (event: BeforeUnloadEvent) => event.preventDefault();
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [hasUnsaved]);
+}

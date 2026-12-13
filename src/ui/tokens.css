@@ -104,6 +104,10 @@
   --accent: var(--tab-memo);
 }
 
+:root:has([data-section="files"]) {
+  --accent: var(--tab-files);
+}
+
 :root:has([data-section="assets"]) {
   --accent: var(--tab-assets);
 }

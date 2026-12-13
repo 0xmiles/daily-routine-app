@@ -1,0 +1,72 @@
+.center {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 14px;
+  max-width: 560px;
+  margin: 0 auto;
+  padding: 72px var(--gutter) 48px;
+}
+
+.title {
+  margin: 0;
+  font-family: var(--font-stack-head);
+  font-size: 24px;
+  letter-spacing: -0.02em;
+}
+
+.text {
+  margin: 0;
+  color: var(--pencil);
+  line-height: 1.6;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.message {
+  margin: 0;
+  color: var(--sun);
+  font-size: 14px;
+}
+
+.recent {
+  width: 100%;
+  margin-top: 18px;
+}
+
+.recentTitle {
+  margin: 0 0 6px;
+  color: var(--pencil);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.recentList {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.recentItem {
+  width: 100%;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.recentItem:hover {
+  background: var(--accent-wash);
+}

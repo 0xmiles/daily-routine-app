@@ -1,0 +1,70 @@
+/*
+ * Code colours from the theme's seven pencils (src/ui/themes.css), shared by the
+ * editor and markdown code blocks. Pencils are tuned as index-tab colours, so on
+ * light paper they are mixed with ink until they read as text.
+ */
+.syntax {
+  --syntax-strength: 58%;
+}
+
+:global([data-scheme="dark"]) .syntax {
+  --syntax-strength: 100%;
+}
+
+.syntax :global(.tok-keyword) {
+  color: color-mix(in srgb, var(--lilac) var(--syntax-strength), var(--ink));
+}
+
+.syntax :global(.tok-string) {
+  color: color-mix(in srgb, var(--green) var(--syntax-strength), var(--ink));
+}
+
+.syntax :global(.tok-regexp),
+.syntax :global(.tok-operator) {
+  color: color-mix(in srgb, var(--aqua) var(--syntax-strength), var(--ink));
+}
+
+.syntax :global(.tok-constant) {
+  color: color-mix(in srgb, var(--tangerine) var(--syntax-strength), var(--ink));
+}
+
+.syntax :global(.tok-function),
+.syntax :global(.tok-link) {
+  color: color-mix(in srgb, var(--sky) var(--syntax-strength), var(--ink));
+}
+
+.syntax :global(.tok-type) {
+  color: color-mix(in srgb, var(--lemon) var(--syntax-strength), var(--ink));
+}
+
+.syntax :global(.tok-property),
+.syntax :global(.tok-tag) {
+  color: color-mix(in srgb, var(--pink) var(--syntax-strength), var(--ink));
+}
+
+.syntax :global(.tok-comment) {
+  color: var(--pencil);
+  font-style: italic;
+}
+
+.syntax :global(.tok-heading),
+.syntax :global(.tok-strong) {
+  font-weight: 700;
+}
+
+.syntax :global(.tok-emphasis) {
+  font-style: italic;
+}
+
+.syntax :global(.tok-strike) {
+  text-decoration: line-through;
+}
+
+.syntax :global(.tok-inserted) {
+  color: color-mix(in srgb, var(--green) var(--syntax-strength), var(--ink));
+}
+
+.syntax :global(.tok-deleted),
+.syntax :global(.tok-invalid) {
+  color: var(--sun);
+}

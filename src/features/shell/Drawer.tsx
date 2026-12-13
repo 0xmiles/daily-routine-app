@@ -2,14 +2,15 @@
 
 import Link from "next/link";
 import { useEffect, useRef } from "react";
+import { useFileSystemAccess } from "@/features/files/useFileSystemAccess";
 import { FEATURES } from "@/shared/features";
 import { cx } from "@/ui/primitives";
-import { AssetsIcon, MemoIcon, PinIcon, SettingsIcon, TodoIcon, UploadIcon } from "./icons";
+import { AssetsIcon, FilesIcon, MemoIcon, PinIcon, SettingsIcon, TodoIcon, UploadIcon } from "./icons";
 import { sectionOf } from "./sections";
 import { todoViewOf } from "./TodoSegment";
 import styles from "./Drawer.module.css";
 
-type Tone = "todo" | "memo" | "assets" | "settings";
+type Tone = "todo" | "memo" | "files" | "assets" | "settings";
 
 export interface DrawerProps {
   id: string;
@@ -28,6 +29,7 @@ export function Drawer({ id, mode, pathname, pinned, onTogglePin, onNavigate, on
   const panelRef = useRef<HTMLElement>(null);
   const section = sectionOf(pathname);
   const todoView = todoViewOf(pathname);
+  const canOpenFolders = useFileSystemAccess();
 
   // Overlay: move focus into the drawer so keyboard users land on the menu.
   useEffect(() => {
@@ -78,6 +80,7 @@ export function Drawer({ id, mode, pathname, pinned, onTogglePin, onNavigate, on
           {item("/calendar", "달력", todoView === "calendar", null, "todo", true)}
           {item("/list", "목록", todoView === "list", null, "todo", true)}
           {item("/memo", "메모", section === "memo", <MemoIcon size={16} />, "memo")}
+          {canOpenFolders && item("/files", "파일", section === "files", <FilesIcon size={16} />, "files")}
           {FEATURES.assets && item("/assets", "자산", section === "assets", <AssetsIcon size={16} />, "assets")}
         </div>
         <div className={styles.bottom}>

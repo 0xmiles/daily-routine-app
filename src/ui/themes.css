@@ -46,11 +46,12 @@
   --on-index: #1f1c19; /* 색 위 글자 */
   --work: #d65c00; /* 회사 표시 */
   --personal: #1c9448; /* 개인 표시 */
-  /* Menu index tabs (할 일, 메모, 자산, 설정 — 자산 is off for now); they follow the scheme through the pencils. */
+  /* Menu index tabs (할 일, 메모, 파일, 자산, 설정 — 자산 is off for now); they follow the scheme through the pencils. */
   --tab-todo: var(--lemon);
   --tab-memo: var(--pink);
   --tab-assets: var(--green);
   --tab-settings: var(--lilac);
+  --tab-files: var(--aqua);
 }
 
 [data-scheme="dark"],
@@ -95,11 +96,12 @@
   --on-index: #111111; /* 색 위 글자 */
   --work: #e05500; /* 회사 표시 */
   --personal: #00a142; /* 개인 표시 */
-  /* Menu index tabs (할 일, 메모, 자산, 설정 — 자산 is off for now); they follow the scheme through the pencils. */
+  /* Menu index tabs (할 일, 메모, 파일, 자산, 설정 — 자산 is off for now); they follow the scheme through the pencils. */
   --tab-todo: var(--pink);
   --tab-memo: var(--lemon);
   --tab-assets: var(--green);
   --tab-settings: var(--lilac);
+  --tab-files: var(--aqua);
 }
 
 [data-theme="neon"][data-scheme="dark"] {
@@ -143,11 +145,12 @@
   --on-index: #2a1a24; /* 색 위 글자 */
   --work: #d95a1e; /* 회사 표시 */
   --personal: #25965a; /* 개인 표시 */
-  /* Menu index tabs (할 일, 메모, 자산, 설정 — 자산 is off for now); they follow the scheme through the pencils. */
+  /* Menu index tabs (할 일, 메모, 파일, 자산, 설정 — 자산 is off for now); they follow the scheme through the pencils. */
   --tab-todo: var(--pink);
   --tab-memo: var(--lilac);
   --tab-assets: var(--aqua);
   --tab-settings: var(--tangerine);
+  --tab-files: var(--sky);
 }
 
 [data-theme="candy"][data-scheme="dark"] {
@@ -191,11 +194,12 @@
   --on-index: #13201a; /* 색 위 글자 */
   --work: #d05a00; /* 회사 표시 */
   --personal: #0f8a40; /* 개인 표시 */
-  /* Menu index tabs (할 일, 메모, 자산, 설정 — 자산 is off for now); they follow the scheme through the pencils. */
+  /* Menu index tabs (할 일, 메모, 파일, 자산, 설정 — 자산 is off for now); they follow the scheme through the pencils. */
   --tab-todo: var(--aqua);
   --tab-memo: var(--pink);
   --tab-assets: var(--green);
   --tab-settings: var(--tangerine);
+  --tab-files: var(--sky);
 }
 
 [data-theme="tropical"][data-scheme="dark"] {
@@ -239,11 +243,12 @@
   --on-index: #2a1712; /* 색 위 글자 */
   --work: #d1450c; /* 회사 표시 */
   --personal: #3a8a35; /* 개인 표시 */
-  /* Menu index tabs (할 일, 메모, 자산, 설정 — 자산 is off for now); they follow the scheme through the pencils. */
+  /* Menu index tabs (할 일, 메모, 파일, 자산, 설정 — 자산 is off for now); they follow the scheme through the pencils. */
   --tab-todo: var(--tangerine);
   --tab-memo: var(--pink);
   --tab-assets: var(--lemon);
   --tab-settings: var(--lilac);
+  --tab-files: var(--aqua);
 }
 
 [data-theme="sunset"][data-scheme="dark"] {
@@ -287,11 +292,12 @@
   --on-index: #26231f; /* 색 위 글자 */
   --work: #d9650a; /* 회사 표시 */
   --personal: #2a8f4f; /* 개인 표시 */
-  /* Menu index tabs (할 일, 메모, 자산, 설정 — 자산 is off for now); they follow the scheme through the pencils. */
+  /* Menu index tabs (할 일, 메모, 파일, 자산, 설정 — 자산 is off for now); they follow the scheme through the pencils. */
   --tab-todo: var(--lemon);
   --tab-memo: var(--pink);
   --tab-assets: var(--green);
   --tab-settings: var(--lilac);
+  --tab-files: var(--aqua);
 }
 
 [data-theme="pastel"][data-scheme="dark"] {
@@ -335,11 +341,12 @@
   --on-index: #14161a; /* 색 위 글자 */
   --work: #b08156; /* 회사 표시 */
   --personal: #74945c; /* 개인 표시 */
-  /* Menu index tabs (할 일, 메모, 자산, 설정 — 자산 is off for now); they follow the scheme through the pencils. */
+  /* Menu index tabs (할 일, 메모, 파일, 자산, 설정 — 자산 is off for now); they follow the scheme through the pencils. */
   --tab-todo: var(--sky);
   --tab-memo: var(--pink);
   --tab-assets: var(--green);
   --tab-settings: var(--lilac);
+  --tab-files: var(--aqua);
 }
 
 [data-theme="onedark"][data-scheme="dark"] {
@@ -383,11 +390,12 @@
   --on-index: #181920; /* 색 위 글자 */
   --work: #b5834d; /* 회사 표시 */
   --personal: #33a04f; /* 개인 표시 */
-  /* Menu index tabs (할 일, 메모, 자산, 설정 — 자산 is off for now); they follow the scheme through the pencils. */
+  /* Menu index tabs (할 일, 메모, 파일, 자산, 설정 — 자산 is off for now); they follow the scheme through the pencils. */
   --tab-todo: var(--lilac);
   --tab-memo: var(--pink);
   --tab-assets: var(--green);
   --tab-settings: var(--aqua);
+  --tab-files: var(--sky);
 }
 
 [data-theme="dracula"][data-scheme="dark"] {
@@ -431,11 +439,12 @@
   --on-index: #1b191c; /* 색 위 글자 */
   --work: #c2754f; /* 회사 표시 */
   --personal: #71934f; /* 개인 표시 */
-  /* Menu index tabs (할 일, 메모, 자산, 설정 — 자산 is off for now); they follow the scheme through the pencils. */
+  /* Menu index tabs (할 일, 메모, 파일, 자산, 설정 — 자산 is off for now); they follow the scheme through the pencils. */
   --tab-todo: var(--lemon);
   --tab-memo: var(--pink);
   --tab-assets: var(--green);
   --tab-settings: var(--lilac);
+  --tab-files: var(--aqua);
 }
 
 [data-theme="monokai"][data-scheme="dark"] {
@@ -479,11 +488,12 @@
   --on-index: #181818; /* 색 위 글자 */
   --work: #d06914; /* 회사 표시 */
   --personal: #888a1c; /* 개인 표시 */
-  /* Menu index tabs (할 일, 메모, 자산, 설정 — 자산 is off for now); they follow the scheme through the pencils. */
+  /* Menu index tabs (할 일, 메모, 파일, 자산, 설정 — 자산 is off for now); they follow the scheme through the pencils. */
   --tab-todo: var(--tangerine);
   --tab-memo: var(--lemon);
   --tab-assets: var(--aqua);
   --tab-settings: var(--lilac);
+  --tab-files: var(--sky);
 }
 
 [data-theme="gruvbox"][data-scheme="dark"] {
@@ -527,11 +537,12 @@
   --on-index: #12121c; /* 색 위 글자 */
   --work: #ac7c5d; /* 회사 표시 */
   --personal: #698f65; /* 개인 표시 */
-  /* Menu index tabs (할 일, 메모, 자산, 설정 — 자산 is off for now); they follow the scheme through the pencils. */
+  /* Menu index tabs (할 일, 메모, 파일, 자산, 설정 — 자산 is off for now); they follow the scheme through the pencils. */
   --tab-todo: var(--lilac);
   --tab-memo: var(--pink);
   --tab-assets: var(--green);
   --tab-settings: var(--sky);
+  --tab-files: var(--aqua);
 }
 
 [data-theme="catppuccin"][data-scheme="dark"] {
@@ -575,11 +586,12 @@
   --on-index: #001a20; /* 색 위 글자 */
   --work: #d15f30; /* 회사 표시 */
   --personal: #7e9100; /* 개인 표시 */
-  /* Menu index tabs (할 일, 메모, 자산, 설정 — 자산 is off for now); they follow the scheme through the pencils. */
+  /* Menu index tabs (할 일, 메모, 파일, 자산, 설정 — 자산 is off for now); they follow the scheme through the pencils. */
   --tab-todo: var(--sky);
   --tab-memo: var(--pink);
   --tab-assets: var(--green);
   --tab-settings: var(--lemon);
+  --tab-files: var(--aqua);
 }
 
 [data-theme="solarized"][data-scheme="dark"] {
@@ -623,11 +635,12 @@
   --on-index: #1c1f26; /* 색 위 글자 */
   --work: #af715e; /* 회사 표시 */
   --personal: #748763; /* 개인 표시 */
-  /* Menu index tabs (할 일, 메모, 자산, 설정 — 자산 is off for now); they follow the scheme through the pencils. */
+  /* Menu index tabs (할 일, 메모, 파일, 자산, 설정 — 자산 is off for now); they follow the scheme through the pencils. */
   --tab-todo: var(--aqua);
   --tab-memo: var(--lilac);
   --tab-assets: var(--green);
   --tab-settings: var(--tangerine);
+  --tab-files: var(--sky);
 }
 
 [data-theme="nord"][data-scheme="dark"] {
@@ -671,11 +684,12 @@
   --on-index: #080a0e; /* 색 위 글자 */
   --work: #bf7c41; /* 회사 표시 */
   --personal: #369d44; /* 개인 표시 */
-  /* Menu index tabs (할 일, 메모, 자산, 설정 — 자산 is off for now); they follow the scheme through the pencils. */
+  /* Menu index tabs (할 일, 메모, 파일, 자산, 설정 — 자산 is off for now); they follow the scheme through the pencils. */
   --tab-todo: var(--sky);
   --tab-memo: var(--lilac);
   --tab-assets: var(--green);
   --tab-settings: var(--tangerine);
+  --tab-files: var(--aqua);
 }
 
 [data-theme="github"][data-scheme="dark"] {
@@ -719,11 +733,12 @@
   --on-index: #101017; /* 색 위 글자 */
   --work: #ad6b44; /* 회사 표시 */
   --personal: #678645; /* 개인 표시 */
-  /* Menu index tabs (할 일, 메모, 자산, 설정 — 자산 is off for now); they follow the scheme through the pencils. */
+  /* Menu index tabs (할 일, 메모, 파일, 자산, 설정 — 자산 is off for now); they follow the scheme through the pencils. */
   --tab-todo: var(--lilac);
   --tab-memo: var(--pink);
   --tab-assets: var(--green);
   --tab-settings: var(--sky);
+  --tab-files: var(--aqua);
 }
 
 [data-theme="tokyonight"][data-scheme="dark"] {
@@ -767,11 +782,12 @@
   --on-index: #07080c; /* 색 위 글자 */
   --work: #cf7434; /* 회사 표시 */
   --personal: #759634; /* 개인 표시 */
-  /* Menu index tabs (할 일, 메모, 자산, 설정 — 자산 is off for now); they follow the scheme through the pencils. */
+  /* Menu index tabs (할 일, 메모, 파일, 자산, 설정 — 자산 is off for now); they follow the scheme through the pencils. */
   --tab-todo: var(--tangerine);
   --tab-memo: var(--sky);
   --tab-assets: var(--green);
   --tab-settings: var(--lilac);
+  --tab-files: var(--aqua);
 }
 
 [data-theme="ayu"][data-scheme="dark"] {
@@ -815,11 +831,12 @@
   --on-index: #15191c; /* 색 위 글자 */
   --work: #af7459; /* 회사 표시 */
   --personal: #77885b; /* 개인 표시 */
-  /* Menu index tabs (할 일, 메모, 자산, 설정 — 자산 is off for now); they follow the scheme through the pencils. */
+  /* Menu index tabs (할 일, 메모, 파일, 자산, 설정 — 자산 is off for now); they follow the scheme through the pencils. */
   --tab-todo: var(--green);
   --tab-memo: var(--pink);
   --tab-assets: var(--lemon);
   --tab-settings: var(--aqua);
+  --tab-files: var(--sky);
 }
 
 [data-theme="everforest"][data-scheme="dark"] {
@@ -863,11 +880,12 @@
   --on-index: #131318; /* 색 위 글자 */
   --work: #b57248; /* 회사 표시 */
   --personal: #708a50; /* 개인 표시 */
-  /* Menu index tabs (할 일, 메모, 자산, 설정 — 자산 is off for now); they follow the scheme through the pencils. */
+  /* Menu index tabs (할 일, 메모, 파일, 자산, 설정 — 자산 is off for now); they follow the scheme through the pencils. */
   --tab-todo: var(--lemon);
   --tab-memo: var(--pink);
   --tab-assets: var(--green);
   --tab-settings: var(--lilac);
+  --tab-files: var(--aqua);
 }
 
 [data-theme="kanagawa"][data-scheme="dark"] {
@@ -911,11 +929,12 @@
   --on-index: #0e0a16; /* 색 위 글자 */
   --work: #d46b61; /* 회사 표시 */
   --personal: #489874; /* 개인 표시 */
-  /* Menu index tabs (할 일, 메모, 자산, 설정 — 자산 is off for now); they follow the scheme through the pencils. */
+  /* Menu index tabs (할 일, 메모, 파일, 자산, 설정 — 자산 is off for now); they follow the scheme through the pencils. */
   --tab-todo: var(--pink);
   --tab-memo: var(--aqua);
   --tab-assets: var(--lemon);
   --tab-settings: var(--lilac);
+  --tab-files: var(--sky);
 }
 
 [data-theme="synthwave"][data-scheme="dark"] {
@@ -959,11 +978,12 @@
   --on-index: #141414; /* 색 위 글자 */
   --work: #bc6a52; /* 회사 표시 */
   --personal: #738953; /* 개인 표시 */
-  /* Menu index tabs (할 일, 메모, 자산, 설정 — 자산 is off for now); they follow the scheme through the pencils. */
+  /* Menu index tabs (할 일, 메모, 파일, 자산, 설정 — 자산 is off for now); they follow the scheme through the pencils. */
   --tab-todo: var(--aqua);
   --tab-memo: var(--pink);
   --tab-assets: var(--green);
   --tab-settings: var(--lilac);
+  --tab-files: var(--sky);
 }
 
 [data-theme="material"][data-scheme="dark"] {
@@ -1007,11 +1027,12 @@
   --on-index: #0f0e16; /* 색 위 글자 */
   --work: #a0807e; /* 회사 표시 */
   --personal: #798f72; /* 개인 표시 */
-  /* Menu index tabs (할 일, 메모, 자산, 설정 — 자산 is off for now); they follow the scheme through the pencils. */
+  /* Menu index tabs (할 일, 메모, 파일, 자산, 설정 — 자산 is off for now); they follow the scheme through the pencils. */
   --tab-todo: var(--lilac);
   --tab-memo: var(--pink);
   --tab-assets: var(--lemon);
   --tab-settings: var(--aqua);
+  --tab-files: var(--sky);
 }
 
 [data-theme="rosepine"][data-scheme="dark"] {
@@ -1055,11 +1076,12 @@
   --on-index: #1a1a1a; /* 색 위 글자 */
   --work: #c87631; /* 회사 표시 */
   --personal: #708c60; /* 개인 표시 */
-  /* Menu index tabs (할 일, 메모, 자산, 설정 — 자산 is off for now); they follow the scheme through the pencils. */
+  /* Menu index tabs (할 일, 메모, 파일, 자산, 설정 — 자산 is off for now); they follow the scheme through the pencils. */
   --tab-todo: var(--tangerine);
   --tab-memo: var(--lemon);
   --tab-assets: var(--green);
   --tab-settings: var(--lilac);
+  --tab-files: var(--aqua);
 }
 
 [data-theme="darcula"][data-scheme="dark"] {
@@ -1103,11 +1125,12 @@
   --on-index: #19191d; /* 색 위 글자 */
   --work: #cd7433; /* 회사 표시 */
   --personal: #549686; /* 개인 표시 */
-  /* Menu index tabs (할 일, 메모, 자산, 설정 — 자산 is off for now); they follow the scheme through the pencils. */
+  /* Menu index tabs (할 일, 메모, 파일, 자산, 설정 — 자산 is off for now); they follow the scheme through the pencils. */
   --tab-todo: var(--pink);
   --tab-memo: var(--lilac);
   --tab-assets: var(--green);
   --tab-settings: var(--aqua);
+  --tab-files: var(--sky);
 }
 
 [data-theme="xcode"][data-scheme="dark"] {
@@ -1151,11 +1174,12 @@
   --on-index: #111314; /* 색 위 글자 */
   --work: #bd7d51; /* 회사 표시 */
   --personal: #8a904f; /* 개인 표시 */
-  /* Menu index tabs (할 일, 메모, 자산, 설정 — 자산 is off for now); they follow the scheme through the pencils. */
+  /* Menu index tabs (할 일, 메모, 파일, 자산, 설정 — 자산 is off for now); they follow the scheme through the pencils. */
   --tab-todo: var(--lemon);
   --tab-memo: var(--pink);
   --tab-assets: var(--green);
   --tab-settings: var(--lilac);
+  --tab-files: var(--aqua);
 }
 
 [data-theme="tomorrow"][data-scheme="dark"] {
