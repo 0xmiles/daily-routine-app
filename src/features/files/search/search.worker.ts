@@ -2,7 +2,7 @@
 import type { DirectoryHandle } from "../fs/handles";
 import { runSearch, type SearchOutcome, type SearchRequest, type TextCache } from "./runSearch";
 
-// One worker per opened folder (see useFolderSearch), so the text cache
+// One worker per opened folder (see useFolderSearch and SearchWorker), so the text cache
 // belongs to that folder. A new search stops the one before it.
 
 export type WorkerRequest = { type: "search"; id: number; root: DirectoryHandle; request: SearchRequest } | { type: "cancel" };

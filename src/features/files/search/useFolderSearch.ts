@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type RefObject } from "react";
 import type { DirectoryHandle } from "../fs/handles";
 import type { SearchRequest } from "./runSearch";
-import type { WorkerOutcome, WorkerRequest, WorkerResponse } from "./search.worker";
+import type { WorkerOutcome, WorkerResponse } from "./search.worker";
+import { SearchWorker } from "./searchWorker";
 
 export type SearchState =
   | { status: "idle" }
@@ -28,34 +29,19 @@ export interface FolderSearch {
 
 /** Runs `request` in a Web Worker 300ms after it stops changing; a newer request replaces the running one. */
 export function useFolderSearch(root: DirectoryHandle, request: SearchRequest): FolderSearch {
-  const workerRef = useRef<Worker | null>(null);
   const latestId = useRef(0);
   const [state, setState] = useState<SearchState>({ status: "idle" });
-
-  useEffect(() => {
-    if (typeof Worker === "undefined") return;
-    const worker = new Worker(new URL("./search.worker.ts", import.meta.url), { type: "module" });
-    worker.onmessage = (event: MessageEvent<WorkerResponse>) => {
-      const response = event.data;
-      if (response.id !== latestId.current) return;
-      setState(response.type === "progress" ? { status: "searching", filesScanned: response.filesScanned } : { status: "done", outcome: response.outcome });
-    };
-    workerRef.current = worker;
-    return () => {
-      worker.terminate();
-      workerRef.current = null;
-    };
-  }, []);
+  const workerRef = useSearchWorker(latestId, setState);
 
   const requestKey = JSON.stringify(request);
   useEffect(() => {
     latestId.current += 1;
     const id = latestId.current;
-    workerRef.current?.postMessage({ type: "cancel" } satisfies WorkerRequest);
+    workerRef.current?.cancel();
     if (!request.query) return;
     const timer = window.setTimeout(() => {
       setState({ status: "searching", filesScanned: 0 });
-      workerRef.current?.postMessage({ type: "search", id, root, request } satisfies WorkerRequest);
+      workerRef.current?.search(id, root, request);
     }, TYPING_PAUSE_MS);
     return () => window.clearTimeout(timer);
     // requestKey stands for request's fields.
@@ -64,9 +50,29 @@ export function useFolderSearch(root: DirectoryHandle, request: SearchRequest): 
 
   const cancel = () => {
     latestId.current += 1;
-    workerRef.current?.postMessage({ type: "cancel" } satisfies WorkerRequest);
+    workerRef.current?.stop();
     setState({ status: "done", outcome: { kind: "cancelled" } });
   };
 
   return { state: request.query ? state : { status: "idle" }, cancel };
+}
+
+/** Responses to anything but the latest search are dropped. */
+function useSearchWorker(latestId: RefObject<number>, setState: (state: SearchState) => void) {
+  const workerRef = useRef<SearchWorker | null>(null);
+  useEffect(() => {
+    const worker = SearchWorker.create((response) => {
+      if (response.id === latestId.current) setState(stateFrom(response));
+    });
+    workerRef.current = worker;
+    return () => {
+      worker?.dispose();
+      workerRef.current = null;
+    };
+  }, [latestId, setState]);
+  return workerRef;
+}
+
+function stateFrom(response: WorkerResponse): SearchState {
+  return response.type === "progress" ? { status: "searching", filesScanned: response.filesScanned } : { status: "done", outcome: response.outcome };
 }
