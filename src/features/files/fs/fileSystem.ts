@@ -33,7 +33,13 @@ export const HIDDEN_NAMES: ReadonlySet<string> = new Set([".git"]);
 
 const byName = new Intl.Collator(undefined, { numeric: true, sensitivity: "base" });
 
-/** The folder's entries: folders first, then files, each in name order. */
+/** Folders first, then files, each by name ("file2" before "file10"). */
+export function treeOrder(a: { kind: string; name: string }, b: { kind: string; name: string }): number {
+  if (a.kind !== b.kind) return a.kind === "directory" ? -1 : 1;
+  return byName.compare(a.name, b.name);
+}
+
+/** The folder's entries in tree order, without hidden ones. */
 export async function listDirectory(root: DirectoryHandle, path: string): Promise<DirectoryEntry[]> {
   const directory = await directoryAt(root, path);
   const entries: DirectoryEntry[] = [];
@@ -41,7 +47,7 @@ export async function listDirectory(root: DirectoryHandle, path: string): Promis
     if (HIDDEN_NAMES.has(handle.name)) continue;
     entries.push({ name: handle.name, path: joinPath(path, handle.name), kind: handle.kind });
   }
-  return entries.sort((a, b) => (a.kind === b.kind ? byName.compare(a.name, b.name) : a.kind === "directory" ? -1 : 1));
+  return entries.sort(treeOrder);
 }
 
 export async function directoryAt(root: DirectoryHandle, path: string): Promise<DirectoryHandle> {

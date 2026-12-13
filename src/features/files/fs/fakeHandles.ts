@@ -11,14 +11,11 @@ export interface FakeFolder {
   /** A change made by another program. */
   writeExternally(path: string, content: string | Uint8Array): void;
   remove(path: string): void;
-  /** How many times each file's contents were read. */
-  readCount(path: string): number;
 }
 
 interface StoredFile {
   bytes: Uint8Array;
   lastModified: number;
-  reads: number;
 }
 
 export function createFakeFolder(entries: Record<string, string | Uint8Array>, name = "project"): FakeFolder {
@@ -29,7 +26,7 @@ export function createFakeFolder(entries: Record<string, string | Uint8Array>, n
   const store = (path: string, content: string | Uint8Array) => {
     clock += 1;
     const bytes = typeof content === "string" ? new TextEncoder().encode(content) : content;
-    files.set(path, { bytes, lastModified: clock, reads: files.get(path)?.reads ?? 0 });
+    files.set(path, { bytes, lastModified: clock });
     addParentFolders(folders, path);
   };
 
@@ -48,7 +45,6 @@ export function createFakeFolder(entries: Record<string, string | Uint8Array>, n
     lastModified: (path) => files.get(path)?.lastModified,
     writeExternally: store,
     remove: (path) => files.delete(path),
-    readCount: (path) => files.get(path)?.reads ?? 0,
   };
 }
 
@@ -109,7 +105,6 @@ function fakeFile(context: FakeContext, path: string): FileHandle {
     async getFile() {
       const stored = context.files.get(path);
       if (!stored) throw notFound(path);
-      stored.reads += 1;
       return new File([stored.bytes as BlobPart], name, { lastModified: stored.lastModified });
     },
     async createWritable(): Promise<WritableFile> {
